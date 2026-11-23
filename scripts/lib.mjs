@@ -21,6 +21,18 @@ export function norm(s) {
   return String(s).normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
 }
 
+// Topónimos que en portugués llevan artículo: «no Porto», «na Guarda», «distrito do Porto».
+// Los demás van sin artículo: «em Lisboa», «de Braga».
+const PLACE_M = new Set(['Porto', 'Alandroal', 'Barreiro', 'Bombarral', 'Cadaval', 'Cartaxo', 'Crato', 'Entroncamento',
+  'Fundão', 'Gavião', 'Marco de Canaveses', 'Montijo', 'Peso da Régua', 'Redondo', 'Sabugal', 'Sardoal', 'Seixal']);
+const PLACE_F = new Set(['Guarda', 'Amadora', 'Azambuja', 'Batalha', 'Chamusca', 'Covilhã', 'Figueira da Foz', 'Golegã',
+  'Lourinhã', 'Lousã', 'Maia', 'Marinha Grande', 'Mealhada', 'Meda', 'Moita', 'Murtosa', 'Nazaré', 'Pampilhosa da Serra',
+  'Póvoa de Lanhoso', 'Póvoa de Varzim', 'Sertã', 'Trofa', 'Vidigueira']);
+
+/** Preposición para un topónimo: em('Porto') → «no», de('Guarda') → «da», em('Lisboa') → «em». */
+export const em = (place) => (PLACE_M.has(place) ? 'no' : PLACE_F.has(place) ? 'na' : 'em');
+export const de = (place) => (PLACE_M.has(place) ? 'do' : PLACE_F.has(place) ? 'da' : 'de');
+
 /** Media de una lista de números, o null. */
 export function mean(xs) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;

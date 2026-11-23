@@ -2,6 +2,8 @@
 // Cada página dice algo que solo vale para ella (su ranking, su vecino más barato, su tendencia),
 // así no hay miles de páginas con el mismo texto cambiando el nombre.
 
+import { em, de } from './lib.mjs';
+
 export function makeSummaries(ctx) {
   const { stations, districts, brands, brandUrl, FUEL, FUELS, NAT, priced, avg, history, days, todayD, ymd, n1, n2, n3, int, esc, updatedText } = ctx;
 
@@ -53,12 +55,12 @@ export function makeSummaries(ctx) {
     posto(s, m, d, main) {
       const fids = FUELS.map((f) => f.id).filter((id) => s.p[id]);
       const sold = list(fids.map(lbl));
-      const p1 = `${esc(s.n)} é um posto ${s.b === 'Genérico' ? 'sem marca' : esc(s.B)} em ${esc(s.l || s.m)}, no concelho de <a href="${m.url}">${esc(m.name)}</a>, distrito de <a href="${d.url}">${esc(d.name)}</a>. Vende ${sold}.`;
+      const p1 = `${esc(s.n)} é um posto ${s.b === 'Genérico' ? 'sem marca' : esc(s.B)} ${em(s.l || s.m)} ${esc(s.l || s.m)}, no concelho ${de(m.name)} <a href="${m.url}">${esc(m.name)}</a>, distrito ${de(d.name)} <a href="${d.url}">${esc(d.name)}</a>. Vende ${sold}.`;
       const same = priced(m.list, main), rank = same.findIndex((x) => x.id === s.id) + 1;
-      const pos = same.length < 2 ? ` É o único posto de ${esc(m.name)} que o vende.`
-        : rank === 1 ? `, o preço mais baixo dos ${same.length} postos de ${esc(m.name)} que ${art(main)} vendem.`
-          : rank === same.length ? `, o preço mais alto dos ${same.length} postos de ${esc(m.name)} que ${art(main)} vendem.`
-            : `: é o ${rank}.º mais barato dos ${same.length} postos de ${esc(m.name)} que ${art(main)} vendem.`;
+      const pos = same.length < 2 ? ` É o único posto ${de(m.name)} ${esc(m.name)} que o vende.`
+        : rank === 1 ? `, o preço mais baixo dos ${same.length} postos ${de(m.name)} ${esc(m.name)} que ${art(main)} vendem.`
+          : rank === same.length ? `, o preço mais alto dos ${same.length} postos ${de(m.name)} ${esc(m.name)} que ${art(main)} vendem.`
+            : `: é o ${rank}.º mais barato dos ${same.length} postos ${de(m.name)} ${esc(m.name)} que ${art(main)} vendem.`;
       const p2 = `Hoje, ${art(main)} ${lbl(main)} está a ${n3(s.p[main])} € por litro${pos.startsWith(' É') ? '.' + pos : pos} Fica ${vs(s.p[main] - NAT[main])} média nacional, que é de ${n3(NAT[main])} €.`;
       let best = null;
       for (const x of stations) {
@@ -77,20 +79,20 @@ export function makeSummaries(ctx) {
     /** Concelho: más barato y más caro, GPL y concelhos vecinos. */
     council(m) {
       const d = m.district;
-      const p1 = `Em ${esc(m.name)} há ${m.list.length === 1 ? '1 posto' : `${m.list.length} postos`} de combustível com preços comunicados à DGEG.${brandsSentence(m.list)}`;
+      const p1 = `${em(m.name).replace(/^./, (c) => c.toUpperCase())} ${esc(m.name)} há ${m.list.length === 1 ? '1 posto' : `${m.list.length} postos`} de combustível com preços comunicados à DGEG.${brandsSentence(m.list)}`;
       const fuelPara = (fid) => {
         const p = priced(m.list, fid);
         if (!p.length) return '';
         if (p.length === 1) return `Só um posto vende ${lbl(fid)}: o ${link(p[0])}, a ${n3(p[0].p[fid])} €.`;
         const a = avg(m.list, fid), da = avg(d.list, fid);
-        return `${The(fid)} ${lbl(fid)} mais barat${art(fid)} está no ${link(p[0])}, a ${n3(p[0].p[fid])} €, e ${art(fid)} mais car${art(fid)} no ${link(p[p.length - 1])}, a ${n3(p[p.length - 1].p[fid])} €. A média do concelho, ${n3(a)} €, fica ${vs(a - da)} média do distrito de ${esc(d.name)} e ${vs(a - NAT[fid])} média nacional.`;
+        return `${The(fid)} ${lbl(fid)} mais barat${art(fid)} está no ${link(p[0])}, a ${n3(p[0].p[fid])} €, e ${art(fid)} mais car${art(fid)} no ${link(p[p.length - 1])}, a ${n3(p[p.length - 1].p[fid])} €. A média do concelho, ${n3(a)} €, fica ${vs(a - da)} média do distrito ${de(d.name)} ${esc(d.name)} e ${vs(a - NAT[fid])} média nacional.`;
       };
       const gpl = priced(m.list, 1120);
       let p4;
       if (gpl.length) p4 = `${gpl.length === 1 ? '1 posto vende' : `${gpl.length} postos vendem`} GPL Auto, a partir de ${n3(gpl[0].p[1120])} €.`;
       else {
         const near = stations.filter((s) => s.p[1120]).map((s) => ({ s, k: km(m.center, s) })).sort((a, b) => a.k - b.k)[0];
-        p4 = near ? `Nenhum posto de ${esc(m.name)} vende GPL Auto. O mais próximo é o ${link(near.s)}, em ${esc(near.s.l || near.s.m)}, a cerca de ${kmTxt(near.k)}, com o GPL a ${n3(near.s.p[1120])} €.` : '';
+        p4 = near ? `Nenhum posto ${de(m.name)} ${esc(m.name)} vende GPL Auto. O mais próximo é o ${link(near.s)}, ${em(near.s.l || near.s.m)} ${esc(near.s.l || near.s.m)}, a cerca de ${kmTxt(near.k)}, com o GPL a ${n3(near.s.p[1120])} €.` : '';
       }
       const myAvg = avg(m.list, 2101);
       let p5 = '';
@@ -100,15 +102,15 @@ export function makeSummaries(ctx) {
         const cheaper = neigh.filter((x) => x.a < myAvg - 0.02);
         p5 = cheaper.length
           ? `Nos concelhos vizinhos, o gasóleo simples está em média mais barato em ${list(cheaper.map((x) => `<a href="${x.c.url}">${esc(x.c.name)}</a> (${cnt((myAvg - x.a) * 100)} menos)`))}.`
-          : neigh.length ? `Nenhum dos concelhos vizinhos (${list(neigh.map((x) => `<a href="${x.c.url}">${esc(x.c.name)}</a>`))}) tem o gasóleo simples mais de 2 cêntimos mais barato do que ${esc(m.name)}.` : '';
+          : neigh.length ? `Nenhum dos concelhos vizinhos (${list(neigh.map((x) => `<a href="${x.c.url}">${esc(x.c.name)}</a>`))}) tem o gasóleo simples mais de 2 cêntimos mais barato do que ${{ no: 'o ', na: 'a ' }[em(m.name)] || ''}${esc(m.name)}.` : '';
       }
-      const p6 = trendSentence(2101, d.name, `No distrito de ${esc(d.name)}`).trim();
-      return section(`Os preços em ${esc(m.name)} hoje`, [p1, fuelPara(2101), fuelPara(3201), p4, p5, p6]);
+      const p6 = trendSentence(2101, d.name, `No distrito ${de(d.name)} ${esc(d.name)}`).trim();
+      return section(`Os preços ${em(m.name)} ${esc(m.name)} hoje`, [p1, fuelPara(2101), fuelPara(3201), p4, p5, p6]);
     },
 
     /** Distrito: posición entre los 18 y sus concelhos más baratos y más caros. */
     district(d) {
-      const p1 = `O distrito de ${esc(d.name)} tem ${int(d.list.length)} postos em ${d.councils.length} concelhos.${brandsSentence(d.list)}`;
+      const p1 = `O distrito ${de(d.name)} ${esc(d.name)} tem ${int(d.list.length)} postos em ${d.councils.length} concelhos.${brandsSentence(d.list)}`;
       const rankPara = (fid) => {
         const all = districts.map((x) => [x, avg(x.list, fid)]).filter((x) => x[1] != null).sort((a, b) => a[1] - b[1]);
         const r = all.findIndex((x) => x[0] === d) + 1, a = avg(d.list, fid);
@@ -119,9 +121,9 @@ export function makeSummaries(ctx) {
         return `${The(fid)} ${lbl(fid)} custa em média ${n3(a)} €, ${pos}, ${vs(a - NAT[fid])} média nacional.${ext}`;
       };
       const best = priced(d.list, 2101)[0];
-      const p4 = best ? `O posto com o gasóleo simples mais barato do distrito é o ${link(best)}, em ${esc(best.l || best.m)}, a ${n3(best.p[2101])} €.` : '';
-      const p5 = trendSentence(2101, d.name, `No distrito de ${esc(d.name)}`).trim();
-      return section(`Os preços no distrito de ${esc(d.name)} hoje`, [p1, rankPara(2101), rankPara(3201), p4, p5]);
+      const p4 = best ? `O posto com o gasóleo simples mais barato do distrito é o ${link(best)}, ${em(best.l || best.m)} ${esc(best.l || best.m)}, a ${n3(best.p[2101])} €.` : '';
+      const p5 = trendSentence(2101, d.name, `No distrito ${de(d.name)} ${esc(d.name)}`).trim();
+      return section(`Os preços no distrito ${de(d.name)} ${esc(d.name)} hoje`, [p1, rankPara(2101), rankPara(3201), p4, p5]);
     },
 
     /** Marca: cuántos postos, posición frente a las otras marcas y dónde es más barata. */
@@ -139,7 +141,7 @@ export function makeSummaries(ctx) {
         return `${The(fid)} ${lbl(fid)} custa em média ${n3(a)} € nos postos ${esc(b.name)}, ${vs(a - NAT[fid])} média nacional.${pos}`;
       };
       const best = priced(b.list, 2101)[0];
-      const p4 = best ? `O posto ${esc(b.name)} com o gasóleo simples mais barato é o ${link(best)}, em ${esc(best.l || best.m)} (${esc(best.d)}), a ${n3(best.p[2101])} €.` : '';
+      const p4 = best ? `O posto ${esc(b.name)} com o gasóleo simples mais barato é o ${link(best)}, ${em(best.l || best.m)} ${esc(best.l || best.m)} (${esc(best.d)}), a ${n3(best.p[2101])} €.` : '';
       const byD = districts.map((d) => [d, b.list.filter((s) => s.d === d.name)]).filter((x) => priced(x[1], 2101).length >= 3)
         .map(([d, l]) => [d, avg(l, 2101)]).sort((p, q) => p[1] - q[1]);
       const p5 = byD.length >= 2 ? `Por distrito, os postos ${esc(b.name)} têm o gasóleo mais barato em <a href="${byD[0][0].url}">${esc(byD[0][0].name)}</a> (${n3(byD[0][1])} € de média) e mais caro em <a href="${byD[byD.length - 1][0].url}">${esc(byD[byD.length - 1][0].name)}</a> (${n3(byD[byD.length - 1][1])} €).` : '';
