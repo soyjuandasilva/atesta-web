@@ -3,7 +3,8 @@
 //   SITE_INDEX  «1» para dejar que Google indexe; si no, todas las páginas llevan noindex.
 //   GA_ID       ID de medición de Google Analytics (por defecto el de abastecehoje.pt).
 //               Solo se usa con SITE_INDEX=1, y solo carga si el visitante acepta las cookies.
-//   ADSENSE_CLIENT  ID de editor de AdSense («ca-pub-…»). Solo con SITE_INDEX=1. Si está, carga
+//   ADSENSE_CLIENT  ID de editor de AdSense (por defecto ca-pub-5508082102949272; «off» lo desactiva).
+//               Solo con SITE_INDEX=1. Si está, carga
 //               el código de AdSense en todas las páginas, cambia nuestro aviso de cookies por el
 //               aviso de consentimiento de Google (CMP certificada, TCF) y usa los textos
 //               legales con publicidad. El aviso se configura en AdSense › Privacidade e mensagens.
@@ -21,7 +22,8 @@ import { makeGuides } from './guides.mjs';
 const SITE = (process.env.SITE_URL || 'https://atesta.pages.dev').replace(/\/$/, '');
 const INDEX = process.env.SITE_INDEX === '1';
 const GA_ID = INDEX ? (process.env.GA_ID || 'G-Y7DF16S9PX') : '';
-const ADS = INDEX ? (process.env.ADSENSE_CLIENT || '').trim() : '';
+const ADS_ENV = (process.env.ADSENSE_CLIENT || 'ca-pub-5508082102949272').trim();
+const ADS = INDEX && ADS_ENV !== 'off' ? ADS_ENV : '';
 if (ADS && !/^ca-pub-\d{10,20}$/.test(ADS)) throw new Error(`ADSENSE_CLIENT no válido: «${ADS}» (debe ser ca-pub-seguido de números)`);
 const CFA = INDEX ? (process.env.CF_BEACON_TOKEN || '').trim() : '';
 if (CFA && !/^[0-9a-f]{32}$/i.test(CFA)) throw new Error(`CF_BEACON_TOKEN no válido: «${CFA}» (32 caracteres hexadecimales)`);
@@ -758,6 +760,8 @@ for (const L of LEGAL) {
 await mkdir(OUT + '/dados', { recursive: true });
 await writeFile(OUT + '/dados/postos.json', JSON.stringify(stations.map((s) => ({ n: s.n, t: tileText(s.B), g: s.g || undefined, l: `${s.B} · ${s.l || s.m}`, m: s.m, d: s.ds, u: s.url, lat: s.lat, lon: s.lon, p: s.p }))));
 await writeFile(OUT + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+if (ADS) await writeFile(OUT + '/ads.txt', `google.com, ${ADS.replace('ca-', '')}, DIRECT, f08c47fec0942fa0
+`);
 await writeFile(OUT + '/robots.txt', INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 await writeFile(OUT + '/_headers', `/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/dados/*\n  Cache-Control: public, max-age=900\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n${INDEX ? '' : '  X-Robots-Tag: noindex\n'}`);
 
