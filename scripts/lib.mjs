@@ -54,22 +54,42 @@ const GENERIC = ['combustivel', 'combustiveis', 'precos', 'preco', 'bombas', 'ca
 
 const hasWord = (t, ws) => ws.some((w) => new RegExp('(^|[^a-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])').test(t));
 
-/** «up», «down» o null: lo que un titular anuncia para la familia [fam]. */
-export function headlineDirection(title, fam) {
+/** Las partes de un titular (normalizado) que hablan de la familia [fam]. */
+function famClauses(title, fam) {
   const text = norm(title);
-  const clauses = text.split(/[,;:.!?]| e | mas | enquanto /);
+  const clauses = text.split(/[;:.!?]|,(?!\d)| e | mas | enquanto /);
   const anySpecific = Object.values(FAM_WORDS).some((ws) => hasWord(text, ws));
-  let up = 0, down = 0, last = new Set();
+  const out = [];
+  let last = new Set();
   for (const c of clauses) {
     const fuels = new Set(Object.keys(FAM_WORDS).filter((k) => hasWord(c, FAM_WORDS[k])));
     const applies = fuels.size ? fuels.has(fam) : !anySpecific ? hasWord(text, GENERIC) : last.has(fam);
     if (fuels.size) last = fuels;
-    if (!applies) continue;
+    if (applies) out.push(c);
+  }
+  return out;
+}
+
+/** «up», «down» o null: lo que un titular anuncia para la familia [fam]. */
+export function headlineDirection(title, fam) {
+  let up = 0, down = 0;
+  for (const c of famClauses(title, fam)) {
     const u = hasWord(c, UP_WORDS), d = hasWord(c, DOWN_WORDS);
     if (u && !d) up++;
     if (d && !u) down++;
   }
   return up > down ? 'up' : down > up ? 'down' : null;
+}
+
+/** Céntimos que un titular anuncia para [fam] («gasóleo desce 4,5 cêntimos» → 4.5), o null.
+ *  Descarta las negaciones («já não vai baixar 8,5 cêntimos»). */
+export function headlineCents(title, fam) {
+  for (const c of famClauses(title, fam)) {
+    if (/(^|[^a-z])(nao|ja nao|afinal)([^a-z]|$)/.test(c)) continue;
+    const m = /(\d{1,2}(?:[.,]\d{1,2})?)\s*(?:centimos?|cent\.?|cts)([^a-z]|$)/.exec(c);
+    if (m) { const v = +m[1].replace(',', '.'); if (v > 0 && v <= 30) return v; }
+  }
+  return null;
 }
 
 /** Veredicto de la semana para [fam] con las noticias de los últimos 7 días. */
@@ -79,5 +99,9 @@ export function mondayVerdict(news, fam, now = Date.now()) {
   const up = signals.filter((s) => s[1] === 'up').length;
   const down = signals.filter((s) => s[1] === 'down').length;
   const kind = up > down ? 'up' : down > up ? 'down' : 'unclear';
-  return { kind, up, down, evidence: signals.filter((s) => s[1] === kind).map((s) => s[0]) };
+  const evidence = signals.filter((s) => s[1] === kind).map((s) => s[0]);
+  // Céntimos: solo si al menos 2 titulares dan una cifra y no se separan más de 3 céntimos.
+  const vals = kind === 'unclear' ? [] : evidence.map((n) => headlineCents(n.title, fam)).filter((v) => v != null).sort((a, b) => a - b);
+  const cents = vals.length >= 2 && vals[vals.length - 1] - vals[0] <= 3 ? vals[Math.floor((vals.length - 1) / 2)] : null;
+  return { kind, up, down, evidence, cents };
 }

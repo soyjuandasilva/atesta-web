@@ -200,16 +200,48 @@ const FAM = {
 };
 const verdicts = Object.fromEntries(Object.keys(FAM).map((k) => [k, mondayVerdict(news, k)]));
 
-function nextCard(fam, { link = true } = {}) {
-  const v = verdicts[fam], V = VERDICT[v.kind], ev = v.evidence.slice(0, 2);
-  return `<div class="next" aria-labelledby="next-${fam}"><h2 id="next-${fam}">Preço ${FAM[fam].of} na próxima semana</h2>
-<div class="say ${v.kind}">${V.say}</div><p>Previsão para segunda-feira, ${dayMonth(nextMonday)}, a partir das notícias desta semana. ${V.tip}</p>
-${ev.length ? `<ul>${ev.map((n) => `<li><a href="${esc(n.link)}" rel="nofollow noopener" target="_blank">${esc(n.title)}</a> · ${esc(n.source)}</li>`).join('')}</ul>` : ''}
-${link ? '<a href="/proxima-semana/">Ver a previsão de todos os combustíveis</a>' : ''}</div>`;
+const FAM_CAP = { gasoleo: 'Gasóleo', gasolina: 'Gasolina', gpl: 'GPL' };
+const FC_ICON = {
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>',
+  unclear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"/></svg>',
+  wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  fill: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M3 21h13M4 10h11M15 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>',
+};
+const FC_ACT = { down: ['wait', 'Espera por segunda-feira para atestar'], up: ['fill', 'Atesta antes de segunda-feira'], unclear: ['fill', 'Abastece quando precisares'] };
+
+/** Tarjeta de la previsión de segunda-feira para [fam]. [ctx] = { fid, price, label }: el precio de
+ *  referencia de la página (la media nacional, la del concelho o la del posto). */
+function nextCard(fam, ctx = null) {
+  const v = verdicts[fam], k = v.kind;
+  const days = Math.round((nextMonday - todayD) / 86400000);
+  const when = days === 1 ? 'amanhã' : `daqui a ${days} dias`;
+  const c = k === 'unclear' ? null : v.cents;
+  const sign = k === 'up' ? 1 : -1;
+  const say = k === 'unclear' ? `${FAM_CAP[fam]}: sem previsão clara` : `${FAM_CAP[fam]} deve ${k === 'up' ? 'subir' : 'descer'}${c ? ` <span class="fc-cents">~${n1(c).replace(/,0$/, '')} cêntimos</span>` : ''}`;
+  const nums = ctx && ctx.price ? [`<div><span class="lb">${esc(ctx.label)}</span>${seg(ctx.price, ctx.fid)}</div>`,
+    ...(c ? [`<div class="fc-est"><span class="lb">Segunda-feira (estimativa)</span>${seg(ctx.price + sign * c / 100, ctx.fid)}</div>`,
+      `<div><span class="lb">Num depósito de 50 litros</span><b>~${n2(c / 2)} € ${k === 'up' ? 'a mais' : 'a menos'}</b></div>`] : [])] : [];
+  const total = v.up + v.down;
+  const conf = k === 'unclear'
+    ? (total ? `<p class="fc-conf-t">${v.down} ${v.down === 1 ? 'notícia aponta' : 'notícias apontam'} para descida e ${v.up} para subida.</p>` : '<p class="fc-conf-t">Ainda não há notícias desta semana sobre o preço.</p>')
+    : `<p class="fc-conf-t">${v.evidence.length} de ${total} ${total === 1 ? 'notícia desta semana aponta' : 'notícias desta semana apontam'} para ${k === 'up' ? 'subida' : 'descida'}</p><div class="fc-bar" aria-hidden="true"><i style="width:${Math.round(v.evidence.length / total * 100)}%"></i></div>`;
+  const ev = v.evidence.slice(0, 6);
+  const [ic, act] = FC_ACT[k];
+  return `<div class="fc fc-${k}" aria-labelledby="next-${fam}">
+<h2 id="next-${fam}">Preço ${FAM[fam].of} na próxima semana</h2>
+<p class="fc-when">${FC_ICON.cal}Segunda-feira, ${dayMonth(nextMonday)} · ${when}</p>
+<p class="fc-say">${FC_ICON[k]}<span>${say}</span></p>
+<p class="fc-act">${FC_ICON[ic]}${act}</p>
+${nums.length ? `<div class="fc-nums">${nums.join('')}</div>` : ''}
+<div class="fc-conf">${conf}</div>
+<div class="fc-foot">${ev.length ? `<details><summary>Ver ${ev.length === 1 ? 'a notícia' : `as ${ev.length} notícias`}</summary><ul>${ev.map((n) => `<li><a href="${esc(n.link)}" rel="nofollow noopener" target="_blank">${esc(n.title)}</a> · ${esc(n.source)}</li>`).join('')}</ul></details>` : '<span></span>'}<a class="btn btn-line" href="/proxima-semana/">Ver a previsão completa</a></div>
+</div>`;
 }
 
 /** Previsión de segunda-feira del combustible principal de la página, en su propia sección. */
-const nextBlock = (fid) => (fid ? `<section class="block"><div class="wrap"><div style="max-width:760px">${nextCard(FUEL[fid].fam)}</div></div></section>` : '');
+const nextBlock = (fid, price, label) => (fid ? `<section class="block"><div class="wrap"><div style="max-width:760px">${nextCard(FUEL[fid].fam, { fid, price, label })}</div></div></section>` : '');
 
 // ---------- Gráfico de escalones ----------
 function stepChart(series, color) {
@@ -483,7 +515,7 @@ for (const P of FAMPAGES) {
     h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>${P.h1}</h1><p class="sub">Média ${f.fam === 'gpl' ? 'do GPL Auto' : (f.fam === 'gasolina' ? 'da ' : 'do ') + f.name.toLowerCase()} em ${int(COUNT[fid])} postos. ${updLine}</p>`, ILL.pump(fid, NAT[fid]))}
 <div class="hero-grid"><div class="card today" aria-labelledby="hoje-t"><div class="today-top"><h2 id="hoje-t">${f.name} · média nacional</h2>${chg}</div>${seg(NAT[fid], fid, 'xl', true)}
 <div class="range"><div><span>Mais barato hoje</span><b>${n3(cheap.p[fid])} €</b><a href="${cheap.url}">${esc(cheap.n)}</a></div><div><span>Mais caro hoje</span><b>${n3(dear.p[fid])} €</b><a href="${dear.url}">${esc(dear.n)}</a></div><div><span>Diferença em 50 litros</span><b>${n2((dear.p[fid] - cheap.p[fid]) * 50)} €</b><span>entre o mais caro e o mais barato</span></div></div></div>
-${nextCard(P.fam)}</div></div></section>`,
+${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div></div></section>`,
     body: SUM.fuel(fid) + picker({ fuels: [fid], defaultFuel: fid, title: `Postos com ${f.fam === 'gasoleo' ? 'o gasóleo' : f.fam === 'gpl' ? 'o GPL' : 'a gasolina'} mais barat${f.fam === 'gasolina' ? 'a' : 'o'}`, intro: 'Os mais baratos de Portugal ou do distrito que escolheres, com o preço de hoje.', id: 'baratos' }) +
       historyBlock(fid, `Evolução do preço ${FAM[P.fam].of}`) +
       `<section class="block" aria-labelledby="dm-t"><div class="wrap"><div class="head"><div><h2 id="dm-t">Preço ${FAM[P.fam].of} por distrito e por marca</h2><p>Média de hoje e diferença face à média nacional de ${n3(NAT[fid])} €.</p></div></div><div class="grid2">
@@ -611,7 +643,7 @@ ${mondayBlock()}
           : `${m.list.length} ${one ? 'posto' : 'postos'} ${em(m.name)} ${m.name} (${d.name}) com o preço de hoje.`,
         h1Section: `<section class="hero"><div class="wrap">${cm.html}<h1>Preço dos combustíveis ${em(m.name)} ${esc(m.name)}</h1><p class="sub">${m.list.length} ${m.list.length === 1 ? 'posto' : 'postos'} no concelho ${de(m.name)} ${esc(m.name)}, distrito ${de(d.name)} ${esc(d.name)}. ${updLine}</p>
 <div class="board">${cols.map((fid) => { const v = avg(m.list, fid); return `<div class="cell"><span class="fuel">${FUEL[fid].short}</span>${seg(v, fid, 'l', true)}<span class="note">${cents(v - NAT[fid])} face à média nacional</span></div>`; }).join('')}</div></div></section>`,
-        body: SUM.council(m) + `<section class="block" aria-labelledby="ml-t"><div class="wrap"><div class="head"><div><h2 id="ml-t">Postos ${em(m.name)} ${esc(m.name)}</h2><p>Ordenados pelo preço do gasóleo simples.</p></div></div><div class="tbl"><table><thead><tr><th>Posto</th>${cols.map((fid) => `<th class="num">${FUEL[fid].short}</th>`).join('')}</tr></thead><tbody>${list.map((s) => `<tr><td><a href="${s.url}">${esc(s.n)}</a><small>${esc(s.B)} · ${esc(s.l || s.a)}</small></td>${cols.map((fid) => `<td class="num">${cellP(s, fid)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></section>` + nextBlock(mainF) +
+        body: SUM.council(m) + `<section class="block" aria-labelledby="ml-t"><div class="wrap"><div class="head"><div><h2 id="ml-t">Postos ${em(m.name)} ${esc(m.name)}</h2><p>Ordenados pelo preço do gasóleo simples.</p></div></div><div class="tbl"><table><thead><tr><th>Posto</th>${cols.map((fid) => `<th class="num">${FUEL[fid].short}</th>`).join('')}</tr></thead><tbody>${list.map((s) => `<tr><td><a href="${s.url}">${esc(s.n)}</a><small>${esc(s.B)} · ${esc(s.l || s.a)}</small></td>${cols.map((fid) => `<td class="num">${cellP(s, fid)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></section>` + nextBlock(mainF, mainF && avg(m.list, mainF), `Média ${em(m.name)} ${m.name} hoje`) +
           `<section class="block" aria-labelledby="mo-t"><div class="wrap"><div class="head"><div><h2 id="mo-t">Outros concelhos ${de(d.name)} ${esc(d.name)}</h2></div></div><div class="places">${d.councils.filter((x) => x !== m).map((x) => `<a href="${x.url}"><b>${esc(x.name)}</b><span>${x.list.length} ${x.list.length === 1 ? 'posto' : 'postos'}</span></a>`).join('')}</div></div></section>` + appBand(),
         ld: [cm.ld],
       }));
@@ -643,7 +675,7 @@ for (const s of stations) {
 <div class="hero-grid"><div class="card prices" aria-label="Preços de hoje">${rows}</div>
 <div class="card facts"><dl><div><dt>Morada</dt><dd>${esc(addr)}</dd></div><div><dt>Marca</dt><dd>${brandUrl.has(s.B) ? `<a href="${brandUrl.get(s.B)}">${esc(s.B)}</a>` : esc(s.B)}</dd></div><div><dt>Concelho</dt><dd><a href="${m.url}">${esc(m.name)}</a>, <a href="${d.url}">${esc(d.name)}</a></dd></div></dl>
 <a class="btn btn-brand" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}" rel="noopener" target="_blank" data-route data-lat="${s.lat}" data-lon="${s.lon}" data-name="${esc(s.n)}">Como chegar</a></div></div></div></section>`,
-    body: SUM.posto(s, m, d, main) + nextBlock(main) + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') + appBand(),
+    body: SUM.posto(s, m, d, main) + nextBlock(main, s.p[main], 'Neste posto hoje') + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') + appBand(),
     ld: [c.ld, ld], type: 'place',
   }));
 }

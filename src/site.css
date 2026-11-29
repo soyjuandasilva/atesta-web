@@ -181,6 +181,28 @@ a.cell:hover { background: var(--bg) }
 .next p, .next li { color: var(--seg-label); font-size: 16px }
 .next ul { margin: 0; padding-left: 18px; display: grid; gap: 6px }
 .next a { color: var(--seg-on); font-weight: 600 }
+/* Previsión de segunda-feira: color según la previsión, la acción en un botón y los precios en 7 segmentos. */
+.fc { --c: var(--down); --soft: var(--down-soft); --solid: #15803D; background: var(--soft); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent); border-radius: var(--r); padding: 24px; display: grid; gap: 16px; align-content: start; color: var(--ink) }
+.fc-up { --c: var(--up); --soft: var(--up-soft); --solid: #B91C1C } .fc-unclear { --c: var(--warn); --soft: var(--warn-soft); --solid: #B45309 }
+.fc p > svg { width: 1em; height: 1em; flex: none }
+.fc h2 { font: 700 15px/1.2 var(--f-body); letter-spacing: .04em; text-transform: uppercase; color: var(--c) }
+.fc-when { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-2); margin-top: -8px }
+.fc-say { display: flex; align-items: center; gap: 12px; font: 800 clamp(30px, 4vw, 38px)/1.05 var(--f-display); color: var(--c) }
+.fc-say svg { width: 1.1em; height: 1.1em }
+.fc-down .fc-say { color: var(--down) } .fc-up .fc-say, .fc-unclear .fc-say { color: var(--up) }
+.fc-nums > .fc-est { background: color-mix(in srgb, var(--c) 16%, var(--soft)); border-color: color-mix(in srgb, var(--c) 40%, transparent) } .fc-cents { white-space: nowrap }
+.fc-act { justify-self: start; display: inline-flex; align-items: center; gap: 10px; background: var(--solid); color: #FFFFFF; border-radius: 999px; padding: 11px 18px; font: 700 17px/1.15 var(--f-display); letter-spacing: .02em }
+.fc-act svg { width: 20px; height: 20px }
+.fc-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px }
+@media (max-width: 560px) { .fc { padding: 20px } .fc-nums { grid-template-columns: repeat(2, minmax(0, 1fr)) } .fc-nums > div:nth-child(3) { grid-column: 1 / -1 } .fc-nums .seg { --h: 24px } }
+.fc-nums > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; align-content: start }
+.fc-nums .lb { font-size: 14px; color: var(--ink-2) } .fc-nums > div:only-child { justify-self: start; min-width: 200px } .fc-nums b { font: 800 22px/1.1 var(--f-display); color: var(--c) }
+.fc-nums .seg { justify-self: start; --h: 30px; padding: 9px 12px 9px 17px }
+.fc-conf { display: grid; gap: 8px } .fc-conf-t { font-size: 15px; color: var(--ink-2) }
+.fc-bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--c) 18%, transparent); overflow: hidden } .fc-bar i { display: block; height: 100%; background: var(--c); border-radius: 4px }
+.fc-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px }
+.fc-foot details { flex: 1 1 260px } .fc-foot summary { cursor: pointer; font-weight: 600; color: var(--c); min-height: 44px; display: flex; align-items: center }
+.fc-foot ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15px; color: var(--ink-2) } .fc-foot ul a { color: var(--ink) }
 
 /* Listas de postos */
 .list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
