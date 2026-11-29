@@ -13,12 +13,13 @@ export const OWNER = {
 
 export const LEGAL_UPDATED = '20 de novembro de 2026';
 export const LEGAL_UPDATED_ADS = '21 de novembro de 2026';
+export const LEGAL_UPDATED_CFA = '29 de novembro de 2026';
 
 const contact = `<p><b>${OWNER.name}</b><br>NIF ${OWNER.nif} · ${OWNER.country}<br>Email: <a href="mailto:${OWNER.email}">${OWNER.email}</a></p>`;
 const ext = (url, text) => `<a href="${url}" rel="noopener" target="_blank">${text}</a>`;
 
-export function legalPages({ ads = false } = {}) {
-  const updated = ads ? LEGAL_UPDATED_ADS : LEGAL_UPDATED;
+export function legalPages({ ads = false, cfa = false } = {}) {
+  const updated = cfa ? LEGAL_UPDATED_CFA : ads ? LEGAL_UPDATED_ADS : LEGAL_UPDATED;
   return [
     {
       path: '/privacidade/',
@@ -48,7 +49,8 @@ ${ads
 <p><b>Estatísticas de visitas.</b> Se aceitares a medição no aviso, o Google Analytics regista as páginas que vês, de onde vens (por exemplo, uma pesquisa no Google), o tipo de dispositivo e de browser, a zona aproximada e um identificador aleatório guardado numa cookie. Usamos estes dados só em conjunto, para saber quantas pessoas usam o site e que páginas são úteis. O Google Analytics não guarda o endereço IP. Desligámos os sinais da Google no Google Analytics. O fundamento é o teu consentimento (artigo 6.º, n.º 1, alínea a, do RGPD). Se recusares, o Google Analytics não guarda cookies no teu browser.</p>
 <p><b>Retirar o consentimento.</b> Podes mudar a tua escolha a qualquer momento em «Preferências de cookies», no fundo de cada página.</p>`
   : `<p><b>Estatísticas de visitas.</b> Se aceitares as cookies de análise, o Google Analytics regista as páginas que vês, de onde vens (por exemplo, uma pesquisa no Google), o tipo de dispositivo e de browser, a zona aproximada e um identificador aleatório guardado numa cookie. Usamos estes dados só em conjunto, para saber quantas pessoas usam o site e que páginas são úteis. O Google Analytics não guarda o endereço IP. Desligámos os sinais da Google e a personalização de anúncios. O fundamento é o teu consentimento (artigo 6.º, n.º 1, alínea a, do RGPD), que podes retirar a qualquer momento em «Preferências de cookies», no fundo de cada página. Se recusares, o site funciona igual e não é carregado nada da Google.</p>`}
-<p><b>Emails.</b> Se nos escreveres, usamos o teu endereço e a tua mensagem apenas para responder. Apagamos a conversa quando já não for precisa.</p>
+${cfa ? `<p><b>Contagem de visitas sem cookies.</b> Para saber quantas pessoas visitam cada página, usamos também o Cloudflare Web Analytics, do serviço de alojamento. Não guarda cookies nem nada no teu browser, não usa identificadores e não te segue entre sites ou visitas: regista só a página vista, de onde vens, o tipo de browser e de dispositivo, o país e o tempo de carregamento, e trata o endereço IP apenas para servir a contagem, sem o guardar. Usamos os dados só em totais. O fundamento é o interesse legítimo em saber que páginas são úteis (artigo 6.º, n.º 1, alínea f, do RGPD).</p>
+` : ''}<p><b>Emails.</b> Se nos escreveres, usamos o teu endereço e a tua mensagem apenas para responder. Apagamos a conversa quando já não for precisa.</p>
 
 <h2>Quem mais trata os dados</h2>
 <p>O site está alojado na Cloudflare, Inc., que atua como subcontratante e serve as páginas a partir da sua rede. Pode haver transferências de dados técnicos para os Estados Unidos, feitas ao abrigo do Quadro de Privacidade de Dados UE-EUA e das cláusulas contratuais-tipo aprovadas pela Comissão Europeia. Os dados técnicos ficam guardados apenas pelo tempo necessário, segundo as regras da Cloudflare.</p>
@@ -113,7 +115,8 @@ ${ads
 </ul>
 <p>O serviço de alojamento, a Cloudflare, pode colocar pontualmente cookies técnicas de segurança, usadas para distinguir pessoas de robôs e travar ataques. Estas cookies são estritamente necessárias para o site funcionar com segurança e, por isso, a lei não exige o teu consentimento.</p>
 
-<h2>Como mudar a tua escolha</h2>
+${cfa ? `<p>A contagem de visitas do Cloudflare Web Analytics não usa cookies nem guarda nada no teu browser.</p>
+` : ''}<h2>Como mudar a tua escolha</h2>
 <p>Carrega em «Preferências de cookies», no fundo de qualquer página, para voltar a abrir o aviso e aceitar ou recusar outra vez.</p>
 <p>Também podes ver e apagar as cookies nas definições do teu browser, em «Privacidade» ou «Dados de navegação». Apagá-las não afeta o funcionamento do Abastece Hoje: só voltas a ver o aviso.</p>
 
@@ -138,7 +141,8 @@ ${ads
 <p>O serviço de alojamento, a Cloudflare, pode colocar pontualmente cookies técnicas de segurança, usadas para distinguir pessoas de robôs e travar ataques. São estritamente necessárias para o site funcionar com segurança e, por isso, a lei não exige o teu consentimento.</p>
 <p>A tua escolha no aviso (aceitar ou recusar) fica guardada no armazenamento local do teu browser, com o nome <b>ah-consent</b>, juntamente com a data em que escolheste. Voltamos a perguntar passados 13 meses, se aceitaste, ou 6 meses, se recusaste. Não serve para te seguir.</p>
 
-<h2>Como mudar a tua escolha</h2>
+${cfa ? `<p>A contagem de visitas do Cloudflare Web Analytics não usa cookies nem guarda nada no teu browser.</p>
+` : ''}<h2>Como mudar a tua escolha</h2>
 <p>Carrega em «Preferências de cookies», no fundo de qualquer página, para aceitar ou recusar outra vez. Se recusares depois de teres aceitado, o site apaga as cookies do Google Analytics.</p>
 <p>Também podes ver e apagar as cookies nas definições do teu browser, em «Privacidade» ou «Dados de navegação». Apagá-las não afeta o funcionamento do Abastece Hoje.</p>
 

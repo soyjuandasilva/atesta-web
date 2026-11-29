@@ -7,6 +7,8 @@
 //               el código de AdSense en todas las páginas, cambia nuestro aviso de cookies por el
 //               aviso de consentimiento de Google (CMP certificada, TCF) y usa los textos
 //               legales con publicidad. El aviso se configura en AdSense › Privacidade e mensagens.
+//   CF_BEACON_TOKEN  token de Cloudflare Web Analytics. Solo con SITE_INDEX=1. Cuenta todas las
+//               visitas sin cookies (no necesita consentimiento), porque GA solo ve a quien acepta.
 
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -21,7 +23,9 @@ const INDEX = process.env.SITE_INDEX === '1';
 const GA_ID = INDEX ? (process.env.GA_ID || 'G-Y7DF16S9PX') : '';
 const ADS = INDEX ? (process.env.ADSENSE_CLIENT || '').trim() : '';
 if (ADS && !/^ca-pub-\d{10,20}$/.test(ADS)) throw new Error(`ADSENSE_CLIENT no válido: «${ADS}» (debe ser ca-pub-seguido de números)`);
-const LEGAL = legalPages({ ads: !!ADS });
+const CFA = INDEX ? (process.env.CF_BEACON_TOKEN || '').trim() : '';
+if (CFA && !/^[0-9a-f]{32}$/i.test(CFA)) throw new Error(`CF_BEACON_TOKEN no válido: «${CFA}» (32 caracteres hexadecimales)`);
+const LEGAL = legalPages({ ads: !!ADS, cfa: !!CFA });
 const ABOUT = aboutPage({ ads: !!ADS });
 const OUT = 'dist';
 
@@ -204,6 +208,9 @@ ${ev.length ? `<ul>${ev.map((n) => `<li><a href="${esc(n.link)}" rel="nofollow n
 ${link ? '<a href="/proxima-semana/">Ver a previsão de todos os combustíveis</a>' : ''}</div>`;
 }
 
+/** Previsión de segunda-feira del combustible principal de la página, en su propia sección. */
+const nextBlock = (fid) => (fid ? `<section class="block"><div class="wrap"><div style="max-width:760px">${nextCard(FUEL[fid].fam)}</div></div></section>` : '');
+
 // ---------- Gráfico de escalones ----------
 function stepChart(series, color) {
   const data = series.filter((p) => p.v != null);
@@ -333,7 +340,8 @@ ${body}
 </div><div class="legal"><span>Preços da DGEG (Direção-Geral de Energia e Geologia), comunicados pelos postos. Últimos dados: ${esc(updatedText(lastUpdate))}.</span><span><a href="/app/">App Abastece Hoje para Android</a> · <a href="/privacidade/">Privacidade</a> · <a href="/cookies/">Cookies</a> · <a href="/termos/">Termos de utilização</a> · <a href="/sobre/">Sobre e contacto</a>${GA_ID ? ' · <button type="button" class="linkish" data-consent-open>Preferências de cookies</button>' : ''} · © ${todayD.getUTCFullYear()} Abastece Hoje</span></div></div></footer>
 ${GA_ID && !ADS ? CONSENT_HTML : ''}<script>${SEG_CLIENT}</script>
 <script src="/assets/app.js?v=${JS_V}" defer></script>
-</body>
+${CFA ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${CFA}"}'></script>
+` : ''}</body>
 </html>
 `;
 }
@@ -586,14 +594,24 @@ ${mondayBlock()}
       const list = [...m.list].sort((a, b) => (a.p[2101] ?? 9) - (b.p[2101] ?? 9) || (a.p[3201] ?? 9) - (b.p[3201] ?? 9));
       const cols = [2101, 3201, 1120].filter((fid) => m.list.some((s) => s.p[fid]));
       const cellP = (s, fid) => (s.p[fid] ? seg(s.p[fid], fid, 's') : '<span class="muted">—</span>');
+      // Título y descripción pensados para «posto de combustível», «bombas de gasolina perto de mim»
+      // o «gasóleo», que en Search Console salen en las posiciones 5–7 con estas páginas pero sin clics.
       const ag2 = avg(m.list, 2101), a952 = avg(m.list, 3201);
+      const mainF = ag2 ? 2101 : a952 ? 3201 : cols[0];
+      const best = mainF ? priced(m.list, mainF)[0] : null;
+      const one = m.list.length === 1;
+      const bestTxt = best ? (one
+        ? `${best.n}, com ${FUEL[mainF].short.toLowerCase()} a ${n3(best.p[mainF])} € hoje`
+        : `O mais barato hoje é o ${best.n}, com ${FUEL[mainF].short.toLowerCase()} a ${n3(best.p[mainF])} € (média ${n3(avg(m.list, mainF))} €)`) : '';
       await out(m.url, layout({
         path: m.url, nav: '/postos/',
-        title: `Preço dos combustíveis ${em(m.name)} ${m.name} hoje | Abastece Hoje`,
-        description: `${m.list.length} ${m.list.length === 1 ? 'posto' : 'postos'} ${em(m.name)} ${m.name} (${d.name}) com o preço de hoje${ag2 ? `: gasóleo a ${n3(ag2)} €` : ''}${a952 ? `${ag2 ? ' e' : ':'} gasolina 95 a ${n3(a952)} € de média` : ''}.`,
+        title: `${one ? 'Posto' : 'Postos'} de combustível ${em(m.name)} ${m.name}: ${one ? 'preços de hoje' : 'o mais barato hoje'} | Abastece Hoje`,
+        description: best
+          ? `${one ? `O único posto ${em(m.name)} ${m.name} é o ` : `${m.list.length} postos ${em(m.name)} ${m.name}. `}${bestTxt}.${one ? ' Vê' : ' Compara gasóleo, gasolina 95 e GPL e vê'} se os preços sobem ou descem na segunda-feira.`
+          : `${m.list.length} ${one ? 'posto' : 'postos'} ${em(m.name)} ${m.name} (${d.name}) com o preço de hoje.`,
         h1Section: `<section class="hero"><div class="wrap">${cm.html}<h1>Preço dos combustíveis ${em(m.name)} ${esc(m.name)}</h1><p class="sub">${m.list.length} ${m.list.length === 1 ? 'posto' : 'postos'} no concelho ${de(m.name)} ${esc(m.name)}, distrito ${de(d.name)} ${esc(d.name)}. ${updLine}</p>
 <div class="board">${cols.map((fid) => { const v = avg(m.list, fid); return `<div class="cell"><span class="fuel">${FUEL[fid].short}</span>${seg(v, fid, 'l', true)}<span class="note">${cents(v - NAT[fid])} face à média nacional</span></div>`; }).join('')}</div></div></section>`,
-        body: SUM.council(m) + `<section class="block" aria-labelledby="ml-t"><div class="wrap"><div class="head"><div><h2 id="ml-t">Postos ${em(m.name)} ${esc(m.name)}</h2><p>Ordenados pelo preço do gasóleo simples.</p></div></div><div class="tbl"><table><thead><tr><th>Posto</th>${cols.map((fid) => `<th class="num">${FUEL[fid].short}</th>`).join('')}</tr></thead><tbody>${list.map((s) => `<tr><td><a href="${s.url}">${esc(s.n)}</a><small>${esc(s.B)} · ${esc(s.l || s.a)}</small></td>${cols.map((fid) => `<td class="num">${cellP(s, fid)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></section>` +
+        body: SUM.council(m) + `<section class="block" aria-labelledby="ml-t"><div class="wrap"><div class="head"><div><h2 id="ml-t">Postos ${em(m.name)} ${esc(m.name)}</h2><p>Ordenados pelo preço do gasóleo simples.</p></div></div><div class="tbl"><table><thead><tr><th>Posto</th>${cols.map((fid) => `<th class="num">${FUEL[fid].short}</th>`).join('')}</tr></thead><tbody>${list.map((s) => `<tr><td><a href="${s.url}">${esc(s.n)}</a><small>${esc(s.B)} · ${esc(s.l || s.a)}</small></td>${cols.map((fid) => `<td class="num">${cellP(s, fid)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></section>` + nextBlock(mainF) +
           `<section class="block" aria-labelledby="mo-t"><div class="wrap"><div class="head"><div><h2 id="mo-t">Outros concelhos ${de(d.name)} ${esc(d.name)}</h2></div></div><div class="places">${d.councils.filter((x) => x !== m).map((x) => `<a href="${x.url}"><b>${esc(x.name)}</b><span>${x.list.length} ${x.list.length === 1 ? 'posto' : 'postos'}</span></a>`).join('')}</div></div></section>` + appBand(),
         ld: [cm.ld],
       }));
@@ -625,7 +643,7 @@ for (const s of stations) {
 <div class="hero-grid"><div class="card prices" aria-label="Preços de hoje">${rows}</div>
 <div class="card facts"><dl><div><dt>Morada</dt><dd>${esc(addr)}</dd></div><div><dt>Marca</dt><dd>${brandUrl.has(s.B) ? `<a href="${brandUrl.get(s.B)}">${esc(s.B)}</a>` : esc(s.B)}</dd></div><div><dt>Concelho</dt><dd><a href="${m.url}">${esc(m.name)}</a>, <a href="${d.url}">${esc(d.name)}</a></dd></div></dl>
 <a class="btn btn-brand" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}" rel="noopener" target="_blank" data-route data-lat="${s.lat}" data-lon="${s.lon}" data-name="${esc(s.n)}">Como chegar</a></div></div></div></section>`,
-    body: SUM.posto(s, m, d, main) + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') + appBand(),
+    body: SUM.posto(s, m, d, main) + nextBlock(main) + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') + appBand(),
     ld: [c.ld, ld], type: 'place',
   }));
 }
@@ -711,4 +729,4 @@ await writeFile(OUT + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<
 await writeFile(OUT + '/robots.txt', INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
 await writeFile(OUT + '/_headers', `/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/dados/*\n  Cache-Control: public, max-age=900\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n${INDEX ? '' : '  X-Robots-Tag: noindex\n'}`);
 
-console.log(`${pages.length} páginas em ${OUT}/ · ${INDEX ? 'indexáveis' : 'noindex'} · ${ADS ? 'AdSense ' + ADS : 'sem anúncios'} · ${SITE}`);
+console.log(`${pages.length} páginas em ${OUT}/ · ${INDEX ? 'indexáveis' : 'noindex'} · ${ADS ? 'AdSense ' + ADS : 'sem anúncios'}${CFA ? ' · Cloudflare Web Analytics' : ''} · ${SITE}`);
