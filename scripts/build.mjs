@@ -382,6 +382,10 @@ ${GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_I
 ` : ''}<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS}" crossorigin="anonymous"></script>
 ` : '';
 const pages = [];
+// Fecha real de cambio por página (fichas de posto: último precio comunicado a la DGEG); el resto usa la de hoy.
+const lastmod = new Map();
+// Último cambio de plantilla de las fichas (título, descripción, bloques). Súbela cuando cambie la plantilla.
+const POSTO_TEMPLATE_DATE = '2026-12-03';
 let CSS_V = '', JS_V = '';
 function layout({ path, title, description, h1Section, body, nav, ld = [], type = 'website' }) {
   pages.push(path);
@@ -727,6 +731,9 @@ ${mondayBlock()}
 // ---- Ficha de cada posto ----
 for (const s of stations) {
   const m = councilOf.get(s.id), d = m.district;
+  const upd = Object.values(s.u || {}).filter(Boolean).sort().pop();
+  const pd = upd && upd.slice(0, 10) <= today ? upd.slice(0, 10) : today;
+  lastmod.set(s.url, pd > POSTO_TEMPLATE_DATE ? pd : POSTO_TEMPLATE_DATE);
   const c = crumbs([['/', 'Abastece Hoje'], ['/postos/', 'Postos'], [d.url, d.name], [m.url, m.name], [s.url, s.n]]);
   const fids = FUELS.map((f) => f.id).filter((fid) => s.p[fid]);
   const rows = fids.map((fid) => {
@@ -843,7 +850,7 @@ for (const L of LEGAL) {
 }
 await mkdir(OUT + '/dados', { recursive: true });
 await writeFile(OUT + '/dados/postos.json', JSON.stringify(stations.map((s) => ({ n: s.n, t: tileText(s.B), g: s.g || undefined, l: `${s.B} · ${s.l || s.m}`, m: s.m, d: s.ds, u: s.url, lat: s.lat, lon: s.lon, p: s.p }))));
-await writeFile(OUT + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+await writeFile(OUT + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p}</loc><lastmod>${lastmod.get(p) || today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 if (ADS) await writeFile(OUT + '/ads.txt', `google.com, ${ADS.replace('ca-', '')}, DIRECT, f08c47fec0942fa0
 `);
 await writeFile(OUT + '/robots.txt', INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
