@@ -49,6 +49,22 @@ const longDate = (dt) => `${dt.getUTCDate()} de ${MONTHS[dt.getUTCMonth()]} de $
 const dayMonth = (dt) => `${dt.getUTCDate()} de ${MONTHS[dt.getUTCMonth()]}`;
 const cents = (diff) => `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${n1(Math.abs(diff) * 100)} cênt.`;
 const updatedText = (u) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(u || ''); return m ? `${+m[3]}/${+m[2]}/${m[1]} às ${m[4]}` : ''; };
+const MON3 = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const shortDate = (dt) => `${dt.getUTCDate()} ${MON3[dt.getUTCMonth()]}`;
+
+// ---------- Títulos ----------
+// Search Console: las páginas salen en el top 10 sin clics. El precio y la fecha en el título
+// dan una razón para pulsar. Se elige la variante más completa que quepa en ~65 caracteres
+// (lo que Google enseña sin cortar); las cifras cambian con cada actualización de los datos.
+const TITLE_MAX = 65;
+const fit = (...opts) => opts.filter(Boolean).find((o) => o.length <= TITLE_MAX) || opts.filter(Boolean).pop();
+const BRANDED = (t) => (t.length + 16 <= TITLE_MAX ? `${t} | Abastece Hoje` : t);
+/** «Gasóleo», «Gasolina 95», «GPL» con mayúscula; para dentro de una frase, en minúscula. */
+const fuelWord = (fid) => FUEL[fid].short;
+const fuelLow = (fid) => (fid === 1120 ? 'GPL' : FUEL[fid].short.toLowerCase());
+/** Lista de postos en JSON-LD (ItemList) para que Google entienda que la página es un listado. */
+const itemList = (name, list) => (list.length ? { '@context': 'https://schema.org', '@type': 'ItemList', name, numberOfItems: list.length,
+  itemListElement: list.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + s.url, name: s.n })) } : null);
 
 // ---------- Marcas ----------
 const BRAND_NAMES = { BP: 'BP', OZ: 'OZ', Q8: 'Q8', DPP: 'DPP', LECLERC: 'E.Leclerc', TFUEL: 'TFuel', BXPRESS: 'BXpress', 'Genérico': 'Sem marca' };
@@ -84,6 +100,29 @@ for (const s of stations) {
 }
 const byId = new Map(stations.map((s) => [s.id, s]));
 const groupBy = (xs, f) => xs.reduce((m, x) => { const k = f(x); (m.get(k) || m.set(k, []).get(k)).push(x); return m; }, new Map());
+// Nombre para el título: la gente busca «prio leiria» o «galp abrantes», pero en la DGEG muchos
+// postos se llaman como la empresa («SOSEPOR, LDA.»). Si al nombre le falta la marca o el
+// sitio, el título usa «Marca Localidade»; si dos postos coinciden, se añade el nombre.
+const hasWord = (hay, needle) => (' ' + slug(hay).replace(/-/g, ' ') + ' ').includes(' ' + slug(needle).replace(/-/g, ' ') + ' ');
+for (const s of stations) {
+  const loc = s.l || s.m;
+  const brandOk = s.b === 'Genérico' || hasWord(s.n, s.B.split(/[ .]/)[0]);
+  const locOk = hasWord(s.n, loc) || hasWord(s.n, s.m);
+  s.label = brandOk && locOk ? tidyCaps(s.n) : s.b === 'Genérico' ? `${tidyCaps(s.n)} ${loc}` : `${s.B} ${loc}`;
+}
+/** «INTERMARCHÉ ALCÁCER DO SAL» → «Intermarché Alcácer do Sal» (solo si el nombre viene todo en mayúsculas). */
+function tidyCaps(n) {
+  if (n !== n.toUpperCase() || !/[A-ZÀ-Ý]{4}/.test(n)) return n;
+  const low = new Set(['de', 'do', 'da', 'dos', 'das', 'e']);
+  return n.toLowerCase().split(/(\s+)/).map((w, i) => (/\d/.test(w) || (w.length <= 2 && !low.has(w)) ? w.toUpperCase()
+    : low.has(w) && i ? w : w.charAt(0).toUpperCase() + w.slice(1))).join('');
+}
+{
+  const seen = groupBy(stations, (s) => slug(s.label));
+  for (const g of seen.values()) if (g.length > 1) for (const s of g) if (s.label !== tidyCaps(s.n)) s.label = `${s.label} (${tidyCaps(s.n)})`;
+  // Si aún coinciden (mismo nombre en la misma localidad), la calle los distingue.
+  for (const g of groupBy(stations, (s) => slug(s.label)).values()) if (g.length > 1) for (const s of g) if (s.a) s.label = `${s.label.replace(/ \(.*\)$/, '')} (${s.a})`;
+}
 const coll = new Intl.Collator('pt-PT');
 const districts = [...groupBy(stations, (s) => s.d)].map(([name, list]) => ({
   name, slug: slug(name), list, url: `/postos/${slug(name)}/`,
@@ -180,6 +219,15 @@ function crumbs(items) {
 
 function stationRow(s, fid, { best = false, sub } = {}) {
   return `<a class="row" href="${s.url}">${tile(s)}<span style="min-width:0"><span class="n">${esc(s.n)}${best ? '<span class="best">Mais barato</span>' : ''}</span><span class="a">${esc(sub ?? `${s.B} · ${s.l || s.m}`)}</span></span><span class="km">${esc(s.m)}</span>${seg(s.p[fid], fid)}</a>`;
+}
+
+/** Enlaces a las páginas de las marcas presentes en [list], con cuántos postos tiene cada una aquí. */
+function brandLinks(list, id, title) {
+  const m = new Map();
+  for (const s of list) if (brandUrl.has(s.B)) m.set(s.B, (m.get(s.B) || 0) + 1);
+  const xs = [...m].sort((a, b) => b[1] - a[1]);
+  if (!xs.length) return '';
+  return `<section class="block" aria-labelledby="${id}"><div class="wrap"><div class="head"><div><h2 id="${id}">${title}</h2><p>Preço médio de cada marca em todo o país e os seus postos mais baratos.</p></div></div><div class="places">${xs.map(([b, n]) => `<a href="${brandUrl.get(b)}"><b>${esc(b)}</b><span>${n} ${n === 1 ? 'posto' : 'postos'} aqui${((a) => (a ? ` · gasóleo ${n3(a)} € no país` : ''))(avg(brands.find((x) => x.name === b).list, 2101))}</span></a>`).join('')}</div></div></section>`;
 }
 
 function diffCell(v, ref) {
@@ -419,8 +467,10 @@ const updLine = `Preços comunicados pelos postos à DGEG. Últimos dados: ${upd
   const c = crumbs([['/', 'Abastece Hoje']]);
   const html = layout({
     path: '/', nav: '',
-    title: 'Preços dos combustíveis hoje em Portugal | Abastece Hoje',
-    description: `Preço do gasóleo, gasolina e GPL hoje em ${totalStations} postos de Portugal, com os mais baratos perto de ti e a previsão para a próxima semana. Dados da DGEG.`,
+    title: fit(`Preço dos combustíveis hoje (${shortDate(todayD)}): gasóleo ${n3(NAT[2101])} €, gasolina ${n3(NAT[3201])} €`,
+      `Combustíveis hoje (${shortDate(todayD)}): gasóleo ${n3(NAT[2101])} €, gasolina ${n3(NAT[3201])} €`,
+      `Combustíveis hoje: gasóleo ${n3(NAT[2101])} €, gasolina ${n3(NAT[3201])} €`),
+    description: `Hoje, ${dayMonth(todayD)}: gasóleo a ${n3(NAT[2101])} €, gasolina 95 a ${n3(NAT[3201])} € e GPL a ${n3(NAT[1120])} € de média em ${totalStations} postos. Os mais baratos perto de ti e a previsão de segunda-feira.`,
     h1Section: `<section class="hero"><div class="wrap">${heroTop(`<h1>Preços dos combustíveis hoje em Portugal</h1><p class="sub"><span class="dot" aria-hidden="true"></span>Média de hoje em ${totalStations} postos. ${updLine}</p>`, ILL.totem([[3201, NAT[3201]], [2101, NAT[2101]], [1120, NAT[1120]]]))}<div class="board">${board}</div></div></section>`,
     body: picker({ fuels: FUELS.map((x) => x.id), defaultFuel: 2101, title: 'Postos mais baratos perto de ti', intro: 'Mostramos os postos da tua zona. Escolhe o combustível, ordena por preço ou por distância, ou escolhe outro distrito.', id: 'baratos', autoLocate: true }) +
       `<section class="block" aria-labelledby="ps-t"><div class="wrap"><div class="head"><div><h2 id="ps-t">Preços na próxima semana</h2><p>Os preços mudam à segunda-feira. Esta é a previsão para ${dayMonth(nextMonday)}, a partir das notícias desta semana.</p></div><a class="btn btn-line" href="/proxima-semana/">Ver a previsão</a></div><div class="board" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:0">${next}</div></div></section>` +
@@ -512,8 +562,9 @@ for (const P of FAMPAGES) {
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: P.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   const html = layout({
     path: P.path, nav: P.path,
-    title: `${P.h1} | Abastece Hoje`,
-    description: `${P.h1}: média de ${n3(NAT[fid])} € por litro em ${int(COUNT[fid])} postos, os mais baratos por distrito, a previsão para a próxima semana e a evolução do preço.`,
+    title: fit(`${P.h1.replace(' em Portugal', '')} (${shortDate(todayD)}): ${n3(NAT[fid])} € de média`,
+      `${P.h1.replace(' em Portugal', '')}: ${n3(NAT[fid])} € de média`, BRANDED(P.h1)),
+    description: `Hoje, ${dayMonth(todayD)}: ${n3(NAT[fid])} € de média em ${int(COUNT[fid])} postos; o mais barato está a ${n3(cheap.p[fid])} € ${em(cheap.l || cheap.m)} ${cheap.l || cheap.m}. Preço por distrito e marca e previsão para segunda-feira.`,
     h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>${P.h1}</h1><p class="sub">Média ${f.fam === 'gpl' ? 'do GPL Auto' : (f.fam === 'gasolina' ? 'da ' : 'do ') + f.name.toLowerCase()} em ${int(COUNT[fid])} postos. ${updLine}</p>`, ILL.pump(fid, NAT[fid]))}
 <div class="hero-grid"><div class="card today" aria-labelledby="hoje-t"><div class="today-top"><h2 id="hoje-t">${f.name} · média nacional</h2>${chg}</div>${seg(NAT[fid], fid, 'xl', true)}
 <div class="range"><div><span>Mais barato hoje</span><b>${n3(cheap.p[fid])} €</b><a href="${cheap.url}">${esc(cheap.n)}</a></div><div><span>Mais caro hoje</span><b>${n3(dear.p[fid])} €</b><a href="${dear.url}">${esc(dear.n)}</a></div><div><span>Diferença em 50 litros</span><b>${n2((dear.p[fid] - cheap.p[fid]) * 50)} €</b><span>entre o mais caro e o mais barato</span></div></div></div>
@@ -538,6 +589,10 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
   const recent = news.filter((n) => !n.t || Date.now() - n.t <= 7 * 86400000).sort((a, b) => (b.t || 0) - (a.t || 0));
   const fmtNewsDate = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
   const vtxt = (k) => ({ up: 'deve subir', down: 'deve descer', unclear: 'não tem previsão clara' }[verdicts[k].kind]);
+  // Para el título: «desce ~2 cênt.», «sobe», «sem previsão».
+  const vcents = (k) => (verdicts[k].cents ? ` ~${n1(verdicts[k].cents).replace(/,0$/, '')} cênt.` : '');
+  const vword = (k) => ({ up: 'sobe', down: 'desce', unclear: 'sem previsão' }[verdicts[k].kind]) + (verdicts[k].kind === 'unclear' ? '' : vcents(k));
+  const vlong = (k) => vtxt(k) + (verdicts[k].kind !== 'unclear' && verdicts[k].cents ? ` cerca de ${n1(verdicts[k].cents).replace(/,0$/, '')} cêntimos` : '');
   const psFaq = [
     ['Os combustíveis sobem ou descem na próxima semana?', `Para segunda-feira, ${longDate(nextMonday)}, o gasóleo ${vtxt('gasoleo')}, a gasolina ${vtxt('gasolina')} e o GPL ${vtxt('gpl')}, segundo as notícias dos últimos 7 dias.`],
     ['Quando mudam os preços dos combustíveis em Portugal?', 'Sobretudo à segunda-feira. Os postos ajustam as tabelas à variação das cotações internacionais, do câmbio euro-dólar e do desconto do ISP da semana anterior.'],
@@ -562,9 +617,11 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
   const cards = Object.keys(FAM).map((k) => { const v = verdicts[k]; return `<div class="card today"><div class="today-top"><h2>${k === 'gpl' ? 'GPL' : k === 'gasoleo' ? 'Gasóleo' : 'Gasolina'}</h2>${ARROW[v.kind] || ''}</div><div style="font:800 34px/1.04 var(--f-display);color:var(--${v.kind === 'up' ? 'up' : v.kind === 'down' ? 'down' : 'warn'})">${VERDICT[v.kind].say}</div><p class="muted">${VERDICT[v.kind].tip}</p><p class="muted">Hoje: ${seg(NAT[FAM[k].main], FAM[k].main, 's')} <a href="${FAM[k].page}">Ver o preço ${FAM[k].of}</a></p></div>`; }).join('');
   const html = layout({
     path: '/proxima-semana/', nav: '/proxima-semana/',
-    title: 'Preço dos combustíveis na próxima semana | Abastece Hoje',
-    description: `Os combustíveis sobem ou descem na segunda-feira, ${dayMonth(nextMonday)}? Previsão para o gasóleo, a gasolina e o GPL a partir das notícias desta semana.`,
-    h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>Preço dos combustíveis na próxima semana</h1><p class="sub">Previsão para segunda-feira, ${longDate(nextMonday)}, quando os postos mudam os preços. Atualizada várias vezes por dia com as notícias desta semana.</p>`, ILL.week(nextMonday, verdicts.gasoleo.kind))}
+    title: fit(`Combustíveis na próxima semana (${shortDate(nextMonday)}): gasóleo ${vword('gasoleo')}, gasolina ${vword('gasolina')}`,
+      `Próxima semana (${shortDate(nextMonday)}): gasóleo ${vword('gasoleo')}, gasolina ${vword('gasolina')}`,
+      BRANDED('Preço dos combustíveis na próxima semana')),
+    description: `Segunda-feira, ${dayMonth(nextMonday)}: o gasóleo ${vlong('gasoleo')}, a gasolina ${vlong('gasolina')} e o GPL ${vlong('gpl')}. Previsão com as notícias desta semana, atualizada várias vezes por dia.`,
+    h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>Preço dos combustíveis na próxima semana: ${dayMonth(nextMonday)}</h1><p class="sub">Previsão para segunda-feira, ${longDate(nextMonday)}, quando os postos mudam os preços. Atualizada várias vezes por dia com as notícias desta semana.</p>`, ILL.week(nextMonday, verdicts.gasoleo.kind))}
 <div class="types" style="margin-top:28px">${cards}</div></div></section>`,
     body: `<section class="block" aria-labelledby="nw-t"><div class="wrap"><div class="head"><div><h2 id="nw-t">Notícias desta semana sobre os preços</h2><p>As notícias em que se baseia a previsão, dos últimos 7 dias.</p></div></div>${recent.length ? `<div class="card news">${recent.slice(0, 12).map((n) => `<a href="${esc(n.link)}" rel="nofollow noopener" target="_blank"><b>${esc(n.title)}</b><span>${esc(n.source)} · ${fmtNewsDate(n.t)}</span></a>`).join('')}</div>` : '<div class="card empty">Ainda não há notícias desta semana sobre os preços.</div>'}</div></section>
 ${mondayBlock()}
@@ -588,7 +645,8 @@ ${mondayBlock()}
 <p>É uma previsão e não uma garantia: o preço final depende do mercado até ao fim da semana e de cada posto. Na segunda-feira, vê os <a href="/postos/">preços reais de cada posto</a>.</p>
 </div></section>
 <section class="block" aria-labelledby="faqps-t"><div class="wrap"><div class="head"><div><h2 id="faqps-t">Perguntas sobre os preços da próxima semana</h2></div></div><div class="card faq">${psFaq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p class="ans">${esc(a)}</p></details>`).join('')}</div></div></section>` + appBand('A previsão de segunda-feira no teu telemóvel'),
-    ld: [c.ld, { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: psFaq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }],
+    ld: [c.ld, { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Preço dos combustíveis na próxima semana', url: SITE + '/proxima-semana/', inLanguage: 'pt-PT', dateModified: new Date().toISOString() },
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: psFaq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }],
   });
   await out('/proxima-semana/', html);
 }
@@ -611,16 +669,21 @@ ${mondayBlock()}
     const cheapest = (fid) => priced(d.list, fid).slice(0, 8);
     const cRows = d.councils.map((m) => `<tr><td><a href="${m.url}">${esc(m.name)}</a></td><td class="num">${int(m.list.length)}</td><td class="num">${avg(m.list, 2101) ? n3(avg(m.list, 2101)) + ' €' : '—'}</td><td class="num">${avg(m.list, 3201) ? n3(avg(m.list, 3201)) + ' €' : '—'}</td></tr>`).join('');
     const ag = avg(d.list, 2101), a95 = avg(d.list, 3201);
+    const dCheap = cheapest(2101)[0];
     await out(d.url, layout({
       path: d.url, nav: '/postos/',
-      title: `Preço dos combustíveis no distrito ${de(d.name)} ${d.name} hoje | Abastece Hoje`,
-      description: `Gasóleo a ${n3(ag)} € e gasolina 95 a ${n3(a95)} € de média hoje nos ${int(d.list.length)} postos do distrito ${de(d.name)} ${d.name}. Os postos mais baratos e o preço em cada concelho.`,
+      // «preço combustíveis lisboa», «gasolina mais barata porto»: la ciudad sin «distrito» y el precio más bajo.
+      title: fit(`Preço dos combustíveis ${em(d.name)} ${d.name} hoje: gasóleo desde ${n3(dCheap.p[2101])} €`,
+        `Combustíveis ${em(d.name)} ${d.name} hoje: gasóleo desde ${n3(dCheap.p[2101])} €`,
+        `Combustíveis ${em(d.name)} ${d.name}: gasóleo desde ${n3(dCheap.p[2101])} €`),
+      description: `Hoje, ${dayMonth(todayD)}, no distrito ${de(d.name)} ${d.name}: gasóleo a ${n3(ag)} € e gasolina 95 a ${n3(a95)} € de média em ${int(d.list.length)} postos. O mais barato: ${dCheap.label}, ${n3(dCheap.p[2101])} €.`,
       h1Section: `<section class="hero"><div class="wrap">${cd.html}${heroTop(`<h1>Preço dos combustíveis no distrito ${de(d.name)} ${esc(d.name)}</h1><p class="sub">${int(d.list.length)} postos em ${d.councils.length} concelhos. ${updLine}</p>`, mapArt(d.list))}
 <div class="board">${[2101, 3201, 3400, 1120].map((fid) => { const v = avg(d.list, fid); return v ? `<div class="cell"><span class="fuel">${FUEL[fid].short}</span>${seg(v, fid, 'l', true)}<span class="note">${cents(v - NAT[fid])} face à média nacional</span></div>` : ''; }).join('')}</div></div></section>`,
       body: SUM.district(d) + `<section class="block" aria-labelledby="db-t"><div class="wrap"><div class="head"><div><h2 id="db-t">Os postos mais baratos ${em(d.name)} ${esc(d.name)}</h2><p>Os 8 postos com o preço mais baixo hoje no distrito.</p></div></div><div class="grid2"><div><h3 style="font-size:22px;margin-bottom:12px">Gasóleo</h3><div class="list">${cheapest(2101).map((s, i) => stationRow(s, 2101, { best: i === 0 })).join('')}</div></div><div><h3 style="font-size:22px;margin-bottom:12px">Gasolina 95</h3><div class="list">${cheapest(3201).map((s, i) => stationRow(s, 3201, { best: i === 0 })).join('')}</div></div></div></div></section>
 <section class="block" aria-labelledby="dc-t"><div class="wrap"><div class="head"><div><h2 id="dc-t">Concelhos do distrito ${de(d.name)} ${esc(d.name)}</h2><p>Postos e preço médio de hoje em cada concelho.</p></div></div><div class="tbl"><table><thead><tr><th>Concelho</th><th class="num">Postos</th><th class="num">Gasóleo</th><th class="num">Gasolina 95</th></tr></thead><tbody>${cRows}</tbody></table></div></div></section>` +
-        historyBlock(2101, `Evolução do gasóleo ${em(d.name)} ${esc(d.name)}`, d.name) + appBand(),
-      ld: [cd.ld],
+        historyBlock(2101, `Evolução do gasóleo ${em(d.name)} ${esc(d.name)}`, d.name) +
+        brandLinks(d.list, 'dbr-t', `Marcas de postos no distrito ${de(d.name)} ${esc(d.name)}`) + appBand(),
+      ld: [cd.ld, itemList(`Postos com o gasóleo mais barato ${em(d.name)} ${d.name}`, cheapest(2101))],
     }));
 
     for (const m of d.councils) {
@@ -637,17 +700,25 @@ ${mondayBlock()}
       const bestTxt = best ? (one
         ? `${best.n}, com ${FUEL[mainF].short.toLowerCase()} a ${n3(best.p[mainF])} € hoje`
         : `O mais barato hoje é o ${best.n}, com ${FUEL[mainF].short.toLowerCase()} a ${n3(best.p[mainF])} € (média ${n3(avg(m.list, mainF))} €)`) : '';
+      const pm = best ? `${fuelLow(mainF)} ${one ? 'a' : 'desde'} ${n3(best.p[mainF])} €` : '';
+      // Resumen de un vistazo: el más barato, el más caro y lo que se ahorra en un depósito.
+      const pl = mainF ? priced(m.list, mainF) : [];
+      const rangeCard = pl.length >= 2 ? `<div class="range" style="margin-top:18px"><div><span>${fuelWord(mainF)} mais barato hoje</span><b>${n3(pl[0].p[mainF])} €</b><a href="${pl[0].url}">${esc(pl[0].n)}</a></div><div><span>${fuelWord(mainF)} mais caro hoje</span><b>${n3(pl[pl.length - 1].p[mainF])} €</b><a href="${pl[pl.length - 1].url}">${esc(pl[pl.length - 1].n)}</a></div><div><span>Diferença em 50 litros</span><b>${n2((pl[pl.length - 1].p[mainF] - pl[0].p[mainF]) * 50)} €</b><span>entre o mais caro e o mais barato</span></div></div>` : '';
       await out(m.url, layout({
         path: m.url, nav: '/postos/',
-        title: `${one ? 'Posto' : 'Postos'} de combustível ${em(m.name)} ${m.name}: ${one ? 'preços de hoje' : 'o mais barato hoje'} | Abastece Hoje`,
+        title: best ? fit(`${one ? 'Posto' : 'Postos'} de combustível ${em(m.name)} ${m.name}: ${pm} hoje`,
+          `${one ? 'Posto' : 'Postos'} ${em(m.name)} ${m.name}: ${pm} hoje`,
+          `${m.name}: ${pm} hoje`)
+          : BRANDED(`${one ? 'Posto' : 'Postos'} de combustível ${em(m.name)} ${m.name}`),
         description: best
           ? `${one ? `O único posto ${em(m.name)} ${m.name} é o ` : `${m.list.length} postos ${em(m.name)} ${m.name}. `}${bestTxt}.${one ? ' Vê' : ' Compara gasóleo, gasolina 95 e GPL e vê'} se os preços sobem ou descem na segunda-feira.`
           : `${m.list.length} ${one ? 'posto' : 'postos'} ${em(m.name)} ${m.name} (${d.name}) com o preço de hoje.`,
         h1Section: `<section class="hero"><div class="wrap">${cm.html}<h1>Preço dos combustíveis ${em(m.name)} ${esc(m.name)}</h1><p class="sub">${m.list.length} ${m.list.length === 1 ? 'posto' : 'postos'} no concelho ${de(m.name)} ${esc(m.name)}, distrito ${de(d.name)} ${esc(d.name)}. ${updLine}</p>
-<div class="board">${cols.map((fid) => { const v = avg(m.list, fid); return `<div class="cell"><span class="fuel">${FUEL[fid].short}</span>${seg(v, fid, 'l', true)}<span class="note">${cents(v - NAT[fid])} face à média nacional</span></div>`; }).join('')}</div></div></section>`,
+<div class="board">${cols.map((fid) => { const v = avg(m.list, fid); return `<div class="cell"><span class="fuel">${FUEL[fid].short}</span>${seg(v, fid, 'l', true)}<span class="note">${cents(v - NAT[fid])} face à média nacional</span></div>`; }).join('')}</div>${rangeCard}</div></section>`,
         body: SUM.council(m) + `<section class="block" aria-labelledby="ml-t"><div class="wrap"><div class="head"><div><h2 id="ml-t">Postos ${em(m.name)} ${esc(m.name)}</h2><p>Ordenados pelo preço do gasóleo simples.</p></div></div><div class="tbl"><table><thead><tr><th>Posto</th>${cols.map((fid) => `<th class="num">${FUEL[fid].short}</th>`).join('')}</tr></thead><tbody>${list.map((s) => `<tr><td><a href="${s.url}">${esc(s.n)}</a><small>${esc(s.B)} · ${esc(s.l || s.a)}</small></td>${cols.map((fid) => `<td class="num">${cellP(s, fid)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div></section>` + nextBlock(mainF, mainF && avg(m.list, mainF), `Média ${em(m.name)} ${m.name} hoje`) +
-          `<section class="block" aria-labelledby="mo-t"><div class="wrap"><div class="head"><div><h2 id="mo-t">Outros concelhos ${de(d.name)} ${esc(d.name)}</h2></div></div><div class="places">${d.councils.filter((x) => x !== m).map((x) => `<a href="${x.url}"><b>${esc(x.name)}</b><span>${x.list.length} ${x.list.length === 1 ? 'posto' : 'postos'}</span></a>`).join('')}</div></div></section>` + appBand(),
-        ld: [cm.ld],
+          brandLinks(m.list, 'mbr-t', `Marcas de postos ${em(m.name)} ${esc(m.name)}`) +
+          `<section class="block" aria-labelledby="mo-t"><div class="wrap"><div class="head"><div><h2 id="mo-t">Outros concelhos ${de(d.name)} ${esc(d.name)}</h2></div><a class="btn btn-line" href="${d.url}">Ver o distrito ${de(d.name)} ${esc(d.name)}</a></div><div class="places">${d.councils.filter((x) => x !== m).map((x) => `<a href="${x.url}"><b>${esc(x.name)}</b><span>${x.list.length} ${x.list.length === 1 ? 'posto' : 'postos'}${avg(x.list, 2101) ? ` · gasóleo ${n3(avg(x.list, 2101))} €` : ''}</span></a>`).join('')}</div></div></section>` + appBand(),
+        ld: [cm.ld, itemList(`Postos de combustível ${em(m.name)} ${m.name}`, list.slice(0, 50))],
       }));
     }
   }
@@ -667,17 +738,26 @@ for (const s of stations) {
   const addr = [s.a, s.cp && s.l ? `${s.cp} ${s.l}` : s.cp || s.l].filter(Boolean).join(', ');
   const ld = { '@context': 'https://schema.org', '@type': 'GasStation', name: s.n, brand: s.b === 'Genérico' ? undefined : s.B, url: SITE + s.url,
     address: { '@type': 'PostalAddress', streetAddress: s.a, postalCode: s.cp, addressLocality: s.l || s.m, addressRegion: s.d, addressCountry: 'PT' },
-    geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon } };
+    geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lon },
+    // Precio de cada combustible como oferta, con la fecha en que el posto lo comunicó.
+    makesOffer: fids.map((fid) => ({ '@type': 'Offer', name: FUEL[fid].name, price: s.p[fid].toFixed(3), priceCurrency: 'EUR',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: s.p[fid].toFixed(3), priceCurrency: 'EUR', unitText: 'litro', referenceQuantity: { '@type': 'QuantitativeValue', value: 1, unitCode: 'LTR' } },
+      itemOffered: { '@type': 'Product', name: FUEL[fid].name }, ...(s.u[fid] ? { validFrom: s.u[fid].replace(' ', 'T') } : {}) })) };
   const priceList = fids.map((fid) => `${FUEL[fid].short} a ${n3(s.p[fid])} €`).join(', ');
+  const second = main === 2101 && s.p[3201] ? 3201 : null;
+  const sameBrand = brandUrl.has(s.B) ? priced(d.list.filter((x) => x.B === s.B && x.id !== s.id), main).slice(0, 6) : [];
   await out(s.url, layout({
     path: s.url, nav: '/postos/',
-    title: `${s.n}: preços de hoje | Abastece Hoje`,
-    description: `Posto ${s.b === 'Genérico' ? '' : s.B + ' '}${em(s.l || s.m)} ${s.l || s.m} (${s.m}). Hoje: ${priceList}. Morada, como chegar e postos mais baratos perto.`,
+    title: fit(`${s.label}: ${fuelLow(main)} ${n3(s.p[main])} €${second ? `, gasolina ${n3(s.p[second])} €` : ''} hoje`,
+      `${s.label}: ${fuelLow(main)} a ${n3(s.p[main])} € hoje`,
+      `${s.label}: ${fuelLow(main)} ${n3(s.p[main])} €`),
+    description: `${s.n}, posto ${s.b === 'Genérico' ? '' : s.B + ' '}${em(s.l || s.m)} ${s.l || s.m} (${s.m}). Preços de hoje: ${priceList}. Morada, como chegar e postos mais baratos perto.`,
     h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`${s.g ? brandLogo(s.g, s.B) : ''}<h1>${esc(s.n)}</h1><p class="sub">Posto ${s.b === 'Genérico' ? 'sem marca' : esc(s.B)} ${em(s.l || s.m)} ${esc(s.l || s.m)}, concelho ${de(m.name)} ${esc(m.name)}. Preços comunicados à DGEG.</p>`, ILL.spot(s.g ? `/assets/logos/${s.g}.webp` : null, main, s.p[main], s.l || s.m))}
 <div class="hero-grid"><div class="card prices" aria-label="Preços de hoje">${rows}</div>
 <div class="card facts"><dl><div><dt>Morada</dt><dd>${esc(addr)}</dd></div><div><dt>Marca</dt><dd>${brandUrl.has(s.B) ? `<a href="${brandUrl.get(s.B)}">${esc(s.B)}</a>` : esc(s.B)}</dd></div><div><dt>Concelho</dt><dd><a href="${m.url}">${esc(m.name)}</a>, <a href="${d.url}">${esc(d.name)}</a></dd></div></dl>
 <a class="btn btn-brand" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}" rel="noopener" target="_blank" data-route data-lat="${s.lat}" data-lon="${s.lon}" data-name="${esc(s.n)}">Como chegar</a></div></div></div></section>`,
-    body: SUM.posto(s, m, d, main) + nextBlock(main, s.p[main], 'Neste posto hoje') + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') + appBand(),
+    body: SUM.posto(s, m, d, main) + nextBlock(main, s.p[main], 'Neste posto hoje') + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') +
+      (sameBrand.length ? `<section class="block" aria-labelledby="sb-t"><div class="wrap"><div class="head"><div><h2 id="sb-t">Outros postos ${esc(s.B)} no distrito ${de(d.name)} ${esc(d.name)}</h2><p>Os mais baratos para ${fuelLow(main) === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${brandUrl.get(s.B)}">Preços ${esc(s.B)} em Portugal</a></div><div class="list">${sameBrand.map((x) => stationRow(x, main, { sub: `${x.l || x.m} · ${x.m}` })).join('')}</div></div></section>` : '') + appBand(),
     ld: [c.ld, ld], type: 'place',
   }));
 }
@@ -700,13 +780,16 @@ for (const s of stations) {
     const dRows = districts.map((d) => [d, b.list.filter((s) => s.d === d.name)]).filter((x) => x[1].length);
     await out(b.url, layout({
       path: b.url, nav: '/postos/',
-      title: `${b.name}: preço da gasolina e do gasóleo hoje | Abastece Hoje`,
+      // «preço gasóleo galp», «preço gasolina galp hoje»: la marca y las dos medias en el título.
+      title: ((g, p) => (g && p ? fit(`Preço ${b.name} hoje (${shortDate(todayD)}): gasóleo ${n3(g)} €, gasolina ${n3(p)} €`,
+        `Preço ${b.name} hoje: gasóleo ${n3(g)} €, gasolina ${n3(p)} €`, `${b.name} hoje: gasóleo ${n3(g)} €, gasolina ${n3(p)} €`)
+        : BRANDED(`${b.name}: preço da gasolina e do gasóleo hoje`)))(avg(b.list, 2101), avg(b.list, 3201)),
       description: `Preços ${b.name} hoje, média dos ${b.list.length} postos: ${fids.map((fid) => `${FUEL[fid].short.toLowerCase()} a ${n3(avg(b.list, fid))} €`).join(', ')}. Os postos ${b.name} mais baratos por distrito.`,
       h1Section: `<section class="hero"><div class="wrap">${cb.html}${b.list[0].g ? brandLogo(b.list[0].g, b.name) : ''}<h1>Preço do gasóleo e da gasolina nos postos ${esc(b.name)}</h1><p class="sub">Média de hoje nos ${int(b.list.length)} postos ${esc(b.name)} de Portugal continental. ${updLine}</p>
 <div class="board">${fids.map((fid) => { const v = avg(b.list, fid); return `<div class="cell"><span class="fuel">${FUEL[fid].short}</span>${seg(v, fid, 'l', true)}<span class="note">${cents(v - NAT[fid])} face à média nacional</span></div>`; }).join('')}</div></div></section>`,
       body: SUM.brand(b) + `<section class="block" aria-labelledby="bc-t"><div class="wrap"><div class="head"><div><h2 id="bc-t">Postos ${esc(b.name)} mais baratos</h2><p>Os 8 com o gasóleo e a gasolina 95 mais baratos hoje.</p></div></div><div class="grid2"><div><h3 style="font-size:22px;margin-bottom:12px">Gasóleo</h3><div class="list">${priced(b.list, 2101).slice(0, 8).map((s, i) => stationRow(s, 2101, { best: i === 0, sub: `${s.l || s.m} · ${s.d}` })).join('')}</div></div><div><h3 style="font-size:22px;margin-bottom:12px">Gasolina 95</h3><div class="list">${priced(b.list, 3201).slice(0, 8).map((s, i) => stationRow(s, 3201, { best: i === 0, sub: `${s.l || s.m} · ${s.d}` })).join('')}</div></div></div></div></section>
 <section class="block" aria-labelledby="bd-t"><div class="wrap"><div class="head"><div><h2 id="bd-t">Postos ${esc(b.name)} por distrito</h2></div></div><div class="tbl"><table><thead><tr><th>Distrito</th><th class="num">Postos</th><th class="num">Gasóleo</th><th class="num">Gasolina 95</th></tr></thead><tbody>${dRows.map(([d, l]) => `<tr><td><a href="${d.url}">${esc(d.name)}</a></td><td class="num">${l.length}</td><td class="num">${avg(l, 2101) ? n3(avg(l, 2101)) + ' €' : '—'}</td><td class="num">${avg(l, 3201) ? n3(avg(l, 3201)) + ' €' : '—'}</td></tr>`).join('')}</tbody></table></div></div></section>` + appBand(),
-      ld: [cb.ld],
+      ld: [cb.ld, itemList(`Postos ${b.name} com o gasóleo mais barato`, priced(b.list, 2101).slice(0, 8))],
     }));
   }
 }

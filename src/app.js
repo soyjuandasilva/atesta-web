@@ -13,6 +13,20 @@
     return Math.sqrt(dx * dx + dy * dy);
   }
   function fmtKm(k) { return (k < 10 ? k.toFixed(1) : Math.round(k).toString()).replace('.', ',') + ' km'; }
+  // Eventos de Google Analytics: solo se envían si gtag existe, es decir, si el visitante aceptó
+  // las cookies (o con AdSense, según su elección en el aviso de Google). Sin GA no hacen nada.
+  function track(name, params) {
+    try { if (typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) {}
+  }
+  var FUEL_NAMES = { 3201: 'gasolina_95', 3205: 'gasolina_95_especial', 3400: 'gasolina_98', 2101: 'gasoleo', 2105: 'gasoleo_especial', 1120: 'gpl' };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var href = a.getAttribute('href');
+    if (href === '/app/') track('ver_app', { origem: location.pathname });
+    else if (a.target === '_blank' && /nofollow/.test(a.rel || '')) track('abrir_noticia', { origem: location.pathname });
+    else if (a.classList.contains('row') && a.closest('[data-picker]')) track('abrir_posto_lista', { origem: location.pathname });
+  }, true);
 
   // Selector de postos: combustible, distrito y «perto de ti» (aproximado por la conexión o exacto con el GPS).
   document.querySelectorAll('[data-picker]').forEach(function (box) {
@@ -95,6 +109,7 @@
       b.addEventListener('click', function () {
         state.fuel = b.getAttribute('data-f');
         fuelBtns.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        track('escolher_combustivel', { combustivel: FUEL_NAMES[state.fuel] || state.fuel });
         render();
       });
     });
@@ -105,9 +120,9 @@
         render();
       });
     });
-    if (sel) sel.addEventListener('change', function () { state.district = sel.value; state.origin = null; render(); });
+    if (sel) sel.addEventListener('change', function () { state.district = sel.value; state.origin = null; track('escolher_distrito', { distrito: sel.value || 'portugal' }); render(); });
     var nearBtn = box.querySelector('[data-near]');
-    if (nearBtn) nearBtn.addEventListener('click', exact);
+    if (nearBtn) nearBtn.addEventListener('click', function () { track('perto_de_mim', { origem: location.pathname }); exact(); });
 
     // Zona aproximada al entrar: Cloudflare la deduce de la conexión; no se pide permiso ni se guarda nada.
     if (box.hasAttribute('data-auto-locate')) {
@@ -162,6 +177,8 @@
       routeDialog.setAttribute('aria-labelledby', 'route-t');
       document.body.appendChild(routeDialog);
       routeDialog.addEventListener('click', function (e) {
+        var chosen = e.target.closest('ul a');
+        if (chosen) track('rota_app', { app: (chosen.querySelector('span:last-child') || chosen).firstChild.textContent.trim() });
         if (e.target === routeDialog || e.target.closest('[data-close]') || e.target.closest('ul a')) routeDialog.close();
       });
     }
@@ -173,6 +190,7 @@
   }
   document.querySelectorAll('[data-route]').forEach(function (link) {
     link.addEventListener('click', function (e) {
+      track('como_chegar', { posto: link.getAttribute('data-name') || '', origem: location.pathname });
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
       var ll = link.getAttribute('data-lat') + ',' + link.getAttribute('data-lon');
       if (isAndroid) {
