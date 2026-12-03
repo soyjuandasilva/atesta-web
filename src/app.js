@@ -25,6 +25,7 @@
     var href = a.getAttribute('href');
     if (href === '/app/') track('ver_app', { origem: location.pathname });
     else if (a.target === '_blank' && /nofollow/.test(a.rel || '')) track('abrir_noticia', { origem: location.pathname });
+    else if (a.hasAttribute('data-streetview')) track('street_view', { origem: location.pathname });
     else if (a.classList.contains('row') && a.closest('[data-picker]')) track('abrir_posto_lista', { origem: location.pathname });
   }, true);
 
