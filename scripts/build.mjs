@@ -236,7 +236,9 @@ function diffCell(v, ref) {
   return `<td class="num">${n3(v)} €</td><td class="num"><span class="diff ${Math.abs(d) < 0.0005 ? 'eq' : d < 0 ? 'lo' : 'hi'}">${cents(d)}<span class="bar" style="width:${w.toFixed(0)}px"></span></span></td>`;
 }
 
-const appBand = (title = 'Alertas de preço no teu telemóvel') => `<section class="block" aria-labelledby="app-t"><div class="wrap"><div class="app"><div><h2 id="app-t">${title}</h2><p>Diz o preço que queres pagar e o Abastece Hoje avisa-te quando um posto da tua zona chegar lá. Também tens o mapa de todos os postos, os teus favoritos e a previsão de segunda-feira. Grátis, para Android, brevemente no Google Play.</p></div><a class="btn" href="/app/">Ver a app Abastece Hoje</a></div></div></section>`;
+// Pásala a true cuando la app esté en Google Play: vuelven la banda y los botones de cabecera y menú.
+const APP_LIVE = false;
+const appBand = (title = 'Alertas de preço no teu telemóvel') => !APP_LIVE ? '' : `<section class="block" aria-labelledby="app-t"><div class="wrap"><div class="app"><div><h2 id="app-t">${title}</h2><p>Diz o preço que queres pagar e o Abastece Hoje avisa-te quando um posto da tua zona chegar lá. Também tens o mapa de todos os postos, os teus favoritos e a previsão de segunda-feira. Grátis, para Android, brevemente no Google Play.</p></div><a class="btn" href="/app/">Ver a app Abastece Hoje</a></div></div></section>`;
 
 const VERDICT = {
   up: { say: 'Deve subir', tip: 'Se puderes, atesta antes de segunda-feira.' },
@@ -277,7 +279,7 @@ function nextCard(fam, ctx = null) {
   const conf = k === 'unclear'
     ? (total ? `<p class="fc-conf-t">${v.down} ${v.down === 1 ? 'notícia aponta' : 'notícias apontam'} para descida e ${v.up} para subida.</p>` : '<p class="fc-conf-t">Ainda não há notícias desta semana sobre o preço.</p>')
     : `<p class="fc-conf-t">${v.evidence.length} de ${total} ${total === 1 ? 'notícia desta semana aponta' : 'notícias desta semana apontam'} para ${k === 'up' ? 'subida' : 'descida'}</p><div class="fc-bar" aria-hidden="true"><i style="width:${Math.round(v.evidence.length / total * 100)}%"></i></div>`;
-  const ev = v.evidence.slice(0, 6);
+  const ev = ctx && ctx.news === false ? [] : v.evidence.slice(0, 6);
   const [ic, act] = FC_ACT[k];
   return `<div class="fc fc-${k}" aria-labelledby="next-${fam}">
 <h2 id="next-${fam}">Preço ${FAM[fam].of} na próxima semana</h2>
@@ -291,7 +293,7 @@ ${nums.length ? `<div class="fc-nums">${nums.join('')}</div>` : ''}
 }
 
 /** Previsión de segunda-feira del combustible principal de la página, en su propia sección. */
-const nextBlock = (fid, price, label) => (fid ? `<section class="block"><div class="wrap"><div style="max-width:760px">${nextCard(FUEL[fid].fam, { fid, price, label })}</div></div></section>` : '');
+const nextBlock = (fid, price, label, news = true) => (fid ? `<section class="block"><div class="wrap"><div style="max-width:760px">${nextCard(FUEL[fid].fam, { fid, price, label, news })}</div></div></section>` : '');
 
 // ---------- Gráfico de escalones ----------
 function stepChart(series, color) {
@@ -367,7 +369,7 @@ const MENU_ICON = {
 function menuHtml(nav, path) {
   const cur = (u) => u === path || (u === nav && !MENU.some(([, items]) => items.some(([x]) => x === path)));
   return MENU.map(([h, items]) => `<p class="mh">${h}</p><ul>${items.map(([u, t, d, ic]) => `<li><a href="${u}"${cur(u) ? ' aria-current="page"' : ''}><span class="mi"${typeof ic === 'number' ? ` style="--c:${FUEL[ic].color}"` : ''}>${typeof ic === 'number' ? '<i></i>' : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MENU_ICON[ic]}</svg>`}</span><span><b>${t}</b><small>${d}</small></span></a></li>`).join('')}</ul>`).join('')
-    + `<a class="btn btn-brand" href="/app/">App Abastece Hoje para Android</a>`;
+    + (APP_LIVE ? `<a class="btn btn-brand" href="/app/">App Abastece Hoje para Android</a>` : '');
 }
 
 // ---------- Plantilla ----------
@@ -387,8 +389,10 @@ const lastmod = new Map();
 // Último cambio de plantilla de las fichas (título, descripción, bloques). Súbela cuando cambie la plantilla.
 const POSTO_TEMPLATE_DATE = '2026-12-03';
 let CSS_V = '', JS_V = '';
-function layout({ path, title, description, h1Section, body, nav, ld = [], type = 'website' }) {
-  pages.push(path);
+// noindex: la página se publica y se enlaza, pero no se indexa ni entra en el sitemap (fichas de posto,
+// para que AdSense y Google juzguen el sitio por sus páginas con texto propio).
+function layout({ path, title, description, h1Section, body, nav, ld = [], type = 'website', noindex = false }) {
+  if (!noindex) pages.push(path);
   const lds = ld.filter(Boolean).map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('');
   const navHtml = NAV.map(([u, t]) => `<a href="${u}"${u === nav ? ' aria-current="page"' : ''}>${t}</a>`).join('');
   return `<!doctype html>
@@ -398,7 +402,7 @@ function layout({ path, title, description, h1Section, body, nav, ld = [], type 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-${INDEX ? '' : '<meta name="robots" content="noindex, nofollow">\n'}<link rel="canonical" href="${SITE}${path}">
+${!INDEX ? '<meta name="robots" content="noindex, nofollow">\n' : noindex ? '<meta name="robots" content="noindex, follow">\n' : ''}<link rel="canonical" href="${SITE}${path}">
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="Abastece Hoje"><meta property="og:locale" content="pt_PT">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${SITE}${path}">
 <meta name="theme-color" content="#15803D">
@@ -411,7 +415,7 @@ ${ADS ? ADS_HEAD : ''}${lds}
 <body${ADS ? ' data-ads' : GA_ID ? ` data-ga="${GA_ID}"` : ''}>
 ${SPRITE}
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
-<header class="top"><div class="wrap"><a class="brand" href="/" aria-label="Abastece Hoje, página inicial">${LOGO}</a><nav class="main" aria-label="Secções">${navHtml}</nav><a class="btn btn-brand" href="/app/">Ver a app</a>
+<header class="top"><div class="wrap"><a class="brand" href="/" aria-label="Abastece Hoje, página inicial">${LOGO}</a><nav class="main" aria-label="Secções">${navHtml}</nav>${APP_LIVE ? '<a class="btn btn-brand" href="/app/">Ver a app</a>' : ''}
 <details class="menu" data-menu><summary aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg><span>Menu</span></summary>
 <nav class="panel" aria-label="Menu"><div class="wrap">${menuHtml(nav, path)}</div></nav></details></div></header>
 <main id="conteudo">
@@ -764,9 +768,9 @@ for (const s of stations) {
 <div class="card facts"><dl><div><dt>Morada</dt><dd>${esc(addr)}</dd></div><div><dt>Marca</dt><dd>${brandUrl.has(s.B) ? `<a href="${brandUrl.get(s.B)}">${esc(s.B)}</a>` : esc(s.B)}</dd></div><div><dt>Concelho</dt><dd><a href="${m.url}">${esc(m.name)}</a>, <a href="${d.url}">${esc(d.name)}</a></dd></div></dl>
 <a class="btn btn-brand" href="https://www.google.com/maps/dir/?api=1&amp;destination=${s.lat},${s.lon}" rel="noopener" target="_blank" data-route data-lat="${s.lat}" data-lon="${s.lon}" data-name="${esc(s.n)}">Como chegar</a>
 <a class="btn btn-line" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=${s.lat},${s.lon}" rel="noopener" target="_blank" data-streetview>Fotos e Street View</a></div></div></div></section>`,
-    body: SUM.posto(s, m, d, main) + nextBlock(main, s.p[main], 'Neste posto hoje') + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') +
+    body: SUM.posto(s, m, d, main) + nextBlock(main, s.p[main], 'Neste posto hoje', false) + (others.length ? `<section class="block" aria-labelledby="ot-t"><div class="wrap"><div class="head"><div><h2 id="ot-t">Outros postos ${em(m.name)} ${esc(m.name)}</h2><p>Os mais baratos do concelho para ${FUEL[main].short === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${m.url}">Ver todos ${em(m.name)} ${esc(m.name)}</a></div><div class="list">${others.map((x, i) => stationRow(x, main, { best: i === 0 && x.p[main] < s.p[main] })).join('')}</div></div></section>` : '') +
       (sameBrand.length ? `<section class="block" aria-labelledby="sb-t"><div class="wrap"><div class="head"><div><h2 id="sb-t">Outros postos ${esc(s.B)} no distrito ${de(d.name)} ${esc(d.name)}</h2><p>Os mais baratos para ${fuelLow(main) === 'GPL' ? 'o GPL' : FUEL[main].fam === 'gasoleo' ? 'o gasóleo' : 'a gasolina 95'} hoje.</p></div><a class="btn btn-line" href="${brandUrl.get(s.B)}">Preços ${esc(s.B)} em Portugal</a></div><div class="list">${sameBrand.map((x) => stationRow(x, main, { sub: `${x.l || x.m} · ${x.m}` })).join('')}</div></div></section>` : '') + appBand(),
-    ld: [c.ld, ld], type: 'place',
+    ld: [c.ld, ld], type: 'place', noindex: true,
   }));
 }
 
