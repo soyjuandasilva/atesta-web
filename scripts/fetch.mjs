@@ -103,4 +103,28 @@ try {
 } catch (e) {
   console.warn('Notícias não disponíveis:', e.message);
 }
+// España (Ministerio para la Transición Ecológica): media del gasóleo A y la gasolina 95 E5 en la
+// península y Baleares (sin Canarias, Ceuta ni Melilla, con otros impuestos), y por provincia.
+// Una vez al día y sin romper nada si falla: el artículo del blog sobre España espera a tener datos.
+try {
+  let old = null;
+  try { old = JSON.parse(await readFile('data/spain.json', 'utf8')); } catch {}
+  if (old?.day !== day) {
+    const j = JSON.parse(await get('https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/'));
+    const rows = (j.ListaEESSPrecio || []).filter((o) => !['05', '18', '19'].includes(String(o.IDCCAA)));
+    const pick = (o, k) => { const v = num(o[k]); return v > 0.3 && v < 5 ? v : null; };
+    const agg = (xs) => {
+      const g = xs.map((o) => pick(o, 'Precio Gasoleo A')).filter(Boolean), b = xs.map((o) => pick(o, 'Precio Gasolina 95 E5')).filter(Boolean);
+      return { gas: g.length ? +mean(g).toFixed(4) : null, g95: b.length ? +mean(b).toFixed(4) : null, n: xs.length };
+    };
+    if (rows.length < 5000) throw new Error(`só ${rows.length} postos`);
+    const byP = {};
+    for (const o of rows) (byP[str(o.Provincia)] ||= []).push(o);
+    await writeFile('data/spain.json', JSON.stringify({ day, fecha: str(j.Fecha), nat: agg(rows),
+      prov: Object.fromEntries(Object.entries(byP).map(([k, v]) => [k, agg(v)])) }) + '\n');
+    console.log(`Espanha: ${rows.length} postos`);
+  }
+} catch (e) {
+  console.warn('Espanha não disponível:', e.message);
+}
 console.log(`Postos: ${list.length} · dia ${day}`);

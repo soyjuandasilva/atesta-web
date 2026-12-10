@@ -18,7 +18,7 @@ import { makeIllustrations } from './illustrations.mjs';
 import { legalPages, aboutPage } from './legal.mjs';
 import { makeSummaries } from './summaries.mjs';
 import { makeGuides } from './guides.mjs';
-import { loadPosts, blogHelpers } from './blog.mjs';
+import { loadPosts, blogHelpers, blogData } from './blog.mjs';
 
 const SITE = (process.env.SITE_URL || 'https://atesta.pages.dev').replace(/\/$/, '');
 const INDEX = process.env.SITE_INDEX === '1';
@@ -827,7 +827,23 @@ for (const s of stations) {
 
 // ---- Blog ----
 {
-  const POSTS = await loadPosts();
+  // Datos que reciben los artículos «vivos» (live: true), que se recalculan con cada actualización.
+  let spain = null;
+  try { spain = JSON.parse(await readFile('data/spain.json', 'utf8')); } catch {}
+  const BCTX = { stations, districts, brands, brandUrl, councilOf, NAT, COUNT, FUEL, avg, priced, mean, history, days, today, todayD, ymd,
+    lastUpdate, updatedText, longDate, dayMonth, n1, n2, n3, int, esc, spain, verdicts, nextMonday };
+  Object.assign(BCTX, blogData(BCTX));
+  // Publicación programada: un artículo con fecha futura no se publica hasta ese día (el build corre cada
+  // vez que la DGEG publica precios). ready(ctx) puede retrasarlo si le faltan datos (p. ej. España).
+  // BLOG_ALL=1 (solo para revisar en local): publica también los programados.
+  const POSTS = (await loadPosts()).filter((p) => (p.date <= today || process.env.BLOG_ALL === '1') && (!p.ready || p.ready(BCTX)))
+    .map((p) => ({ ...p, ...Object.fromEntries(['title', 'description', 'lead'].map((k) => [k, typeof p[k] === 'function' ? p[k](BCTX) : p[k]])) }));
+  // Un enlace a un artículo que aún no se ha publicado (fecha futura) se queda en texto, sin enlace.
+  const LIVE_SLUGS = new Set(POSTS.map((p) => p.slug));
+  const unpublished = (u) => { const m = /^\/blog\/([^/]+)\/$/.exec(u); return m && !LIVE_SLUGS.has(m[1]); };
+  const baseLink = BCTX.link;
+  BCTX.link = (u, t) => (unpublished(u) ? t : baseLink(u, t));
+  for (const p of POSTS) if (p.related) p.related = p.related.filter(([u]) => !unpublished(u));
   const H = blogHelpers({ esc });
   const AUTHOR = 'Juan Manuel da Silva Pérez';
   const pubDate = (iso) => longDate(ymd(iso));
@@ -849,16 +865,16 @@ for (const s of stations) {
       path, nav: '/blog/', type: 'article',
       title: p.title,
       description: p.description,
-      h1Section: `<section class="hero"><div class="wrap">${c.html}<h1>${esc(p.title)}</h1><p class="byline">Por <a href="/sobre/">${AUTHOR}</a> · <time datetime="${p.date}">${pubDate(p.date)}</time>${p.updated ? ` · atualizado a <time datetime="${p.updated}">${pubDate(p.updated)}</time>` : ''}</p></div></section>`,
-      body: `<section class="block"><div class="wrap prose article"><p class="lead">${esc(p.lead)}</p>${p.body(H)}
+      h1Section: `<section class="hero"><div class="wrap">${c.html}<h1>${esc(p.title)}</h1><p class="byline">Por <a href="/sobre/">${AUTHOR}</a> · <time datetime="${p.date}">${pubDate(p.date)}</time>${p.updated ? ` · atualizado a <time datetime="${p.updated}">${pubDate(p.updated)}</time>` : ''}${p.live ? ` · números com os preços de ${esc(updatedText(lastUpdate))}` : ''}</p></div></section>`,
+      body: `<section class="block"><div class="wrap prose article"><p class="lead">${esc(p.lead)}</p>${p.body(H, BCTX)}
 ${p.related?.length ? `<h2>Para ver hoje</h2><ul>${p.related.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul>` : ''}</div></section>`
         + (more.length ? `<section class="block" aria-labelledby="mais-t"><div class="wrap"><div class="head"><div><h2 id="mais-t">Mais no blog</h2></div><a class="btn btn-line" href="/blog/">Ver todos os artigos</a></div><div class="posts">${more.map((x) => `<a class="card" href="/blog/${x.slug}/"><time datetime="${x.date}">${pubDate(x.date)}</time><b>${esc(x.title)}</b></a>`).join('')}</div></div></section>` : ''),
-      ld: [c.ld, { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.description, datePublished: p.date, dateModified: p.updated || p.date,
+      ld: [c.ld, { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.description, datePublished: p.date, dateModified: p.live ? today : p.updated || p.date,
         url: SITE + path, mainEntityOfPage: SITE + path, inLanguage: 'pt-PT',
         author: { '@type': 'Person', name: AUTHOR, url: SITE + '/sobre/' },
         publisher: { '@type': 'Organization', name: 'Abastece Hoje', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/assets/brand/icon-512.png' } } }],
     }));
-    lastmod.set(path, p.updated || p.date);
+    lastmod.set(path, p.live ? today : p.updated || p.date);
   }
 }
 
