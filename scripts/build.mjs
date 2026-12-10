@@ -18,6 +18,7 @@ import { makeIllustrations } from './illustrations.mjs';
 import { legalPages, aboutPage } from './legal.mjs';
 import { makeSummaries } from './summaries.mjs';
 import { makeGuides } from './guides.mjs';
+import { loadPosts, blogHelpers } from './blog.mjs';
 
 const SITE = (process.env.SITE_URL || 'https://atesta.pages.dev').replace(/\/$/, '');
 const INDEX = process.env.SITE_INDEX === '1';
@@ -209,7 +210,7 @@ const BRAND_V = createHash('md5').update(await readFile('src/brand/logo.svg')).u
 const LOGO = `<img src="/assets/brand/logo.svg?v=${BRAND_V}" alt="Abastece Hoje" width="113" height="44">`;
 const ARROW = { up: '<svg class="trend up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>', down: '<svg class="trend down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></svg>' };
 
-const NAV = [['/gasoleo/', 'Gasóleo'], ['/gasolina/', 'Gasolina'], ['/gpl/', 'GPL'], ['/proxima-semana/', 'Próxima semana'], ['/postos/', 'Postos']];
+const NAV = [['/gasoleo/', 'Gasóleo'], ['/gasolina/', 'Gasolina'], ['/gpl/', 'GPL'], ['/proxima-semana/', 'Próxima semana'], ['/postos/', 'Postos'], ['/blog/', 'Blog']];
 
 function crumbs(items) {
   const html = `<ol class="crumbs">${items.map(([u, t], i) => `<li>${i === items.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="${u}">${esc(t)}</a>`}</li>`).join('')}</ol>`;
@@ -359,12 +360,13 @@ ${lists.join('\n')}<div class="list" data-dyn-list hidden></div>
 // Menú del móvil: grupos con iconos en vez de una fila que hay que deslizar.
 const MENU = [
   ['Preços de hoje', [['/gasoleo/', 'Gasóleo', 'Média nacional e postos mais baratos', 2101], ['/gasolina/', 'Gasolina', 'Gasolina 95 e 98', 3201], ['/gpl/', 'GPL', 'Autogás', 1120]]],
-  ['Previsão e postos', [['/proxima-semana/', 'Próxima semana', 'Sobe ou desce na segunda-feira?', 'trend'], ['/postos/', 'Postos por distrito', 'Todos os postos do país', 'pin'], ['/marcas/', 'Marcas', 'Galp, Repsol, BP, Prio e outras', 'tag']]],
+  ['Previsão e postos', [['/proxima-semana/', 'Próxima semana', 'Sobe ou desce na segunda-feira?', 'trend'], ['/postos/', 'Postos por distrito', 'Todos os postos do país', 'pin'], ['/marcas/', 'Marcas', 'Galp, Repsol, BP, Prio e outras', 'tag'], ['/blog/', 'Blog', 'Análises com os preços de todos os postos', 'doc']]],
 ];
 const MENU_ICON = {
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 13h7M9 17h7"/>',
 };
 function menuHtml(nav, path) {
   const cur = (u) => u === path || (u === nav && !MENU.some(([, items]) => items.some(([x]) => x === path)));
@@ -423,7 +425,7 @@ ${h1Section}
 ${body}
 </main>
 <footer class="foot"><div class="wrap"><div class="cols">
-<div><h2>Combustíveis</h2><ul><li><a href="/gasoleo/">Preço do gasóleo</a></li><li><a href="/gasolina/">Preço da gasolina</a></li><li><a href="/gpl/">Preço do GPL</a></li><li><a href="/proxima-semana/">Próxima semana</a></li></ul></div>
+<div><h2>Combustíveis</h2><ul><li><a href="/gasoleo/">Preço do gasóleo</a></li><li><a href="/gasolina/">Preço da gasolina</a></li><li><a href="/gpl/">Preço do GPL</a></li><li><a href="/proxima-semana/">Próxima semana</a></li><li><a href="/blog/">Blog</a></li></ul></div>
 <div><h2>Postos por distrito</h2><ul>${districts.slice(0, 9).map((d) => `<li><a href="${d.url}">${esc(d.name)}</a></li>`).join('')}</ul></div>
 <div><h2>&nbsp;</h2><ul>${districts.slice(9).map((d) => `<li><a href="${d.url}">${esc(d.name)}</a></li>`).join('')}</ul></div>
 <div><h2>Marcas</h2><ul>${brandPages.slice(0, 8).map((b) => `<li><a href="${b.url}">${esc(b.name)}</a></li>`).join('')}<li><a href="/marcas/">Todas as marcas</a></li></ul></div>
@@ -821,6 +823,43 @@ for (const s of stations) {
     body: `<section class="block" aria-labelledby="af-t"><div class="wrap"><div class="head"><div><h2 id="af-t">O que faz a app Abastece Hoje</h2></div></div><div class="types">${feats.map(([t, p]) => `<div class="card type"><h3>${t}</h3><p>${p}</p></div>`).join('')}</div></div></section>`,
     ld: [c.ld, { '@context': 'https://schema.org', '@type': 'MobileApplication', name: 'Abastece Hoje', operatingSystem: 'Android', applicationCategory: 'TravelApplication', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }],
   }));
+}
+
+// ---- Blog ----
+{
+  const POSTS = await loadPosts();
+  const H = blogHelpers({ esc });
+  const AUTHOR = 'Juan Manuel da Silva Pérez';
+  const pubDate = (iso) => longDate(ymd(iso));
+  const ci = crumbs([['/', 'Abastece Hoje'], ['/blog/', 'Blog']]);
+  await out('/blog/', layout({
+    path: '/blog/', nav: '/blog/',
+    title: 'Blog do Abastece Hoje: análises dos preços dos combustíveis',
+    description: 'Análises feitas com os preços de todos os postos de Portugal: low-cost contra marcas, autoestradas, distritos e o que faz o preço subir ou descer.',
+    h1Section: `<section class="hero"><div class="wrap">${ci.html}<h1>Blog</h1><p class="sub">Análises feitas com os preços que todos os postos do continente comunicam à DGEG. Cada artigo diz de que dia são os dados e como fizemos as contas.</p></div></section>`,
+    body: `<section class="block"><div class="wrap"><div class="posts">${POSTS.map((p) => `<a class="card" href="/blog/${p.slug}/"><time datetime="${p.date}">${pubDate(p.date)}</time><b>${esc(p.title)}</b><span>${esc(p.lead)}</span></a>`).join('')}</div></div></section>`,
+    ld: [ci.ld, { '@context': 'https://schema.org', '@type': 'Blog', name: 'Blog do Abastece Hoje', url: SITE + '/blog/', blogPost: POSTS.map((p) => ({ '@type': 'BlogPosting', headline: p.title, url: `${SITE}/blog/${p.slug}/`, datePublished: p.date })) }],
+  }));
+  lastmod.set('/blog/', POSTS[0].date);
+  for (const p of POSTS) {
+    const path = `/blog/${p.slug}/`;
+    const c = crumbs([['/', 'Abastece Hoje'], ['/blog/', 'Blog'], [path, p.title]]);
+    const more = POSTS.filter((x) => x !== p).slice(0, 3);
+    await out(path, layout({
+      path, nav: '/blog/', type: 'article',
+      title: p.title,
+      description: p.description,
+      h1Section: `<section class="hero"><div class="wrap">${c.html}<h1>${esc(p.title)}</h1><p class="byline">Por <a href="/sobre/">${AUTHOR}</a> · <time datetime="${p.date}">${pubDate(p.date)}</time>${p.updated ? ` · atualizado a <time datetime="${p.updated}">${pubDate(p.updated)}</time>` : ''}</p></div></section>`,
+      body: `<section class="block"><div class="wrap prose article"><p class="lead">${esc(p.lead)}</p>${p.body(H)}
+${p.related?.length ? `<h2>Para ver hoje</h2><ul>${p.related.map(([u, t]) => `<li><a href="${u}">${esc(t)}</a></li>`).join('')}</ul>` : ''}</div></section>`
+        + (more.length ? `<section class="block" aria-labelledby="mais-t"><div class="wrap"><div class="head"><div><h2 id="mais-t">Mais no blog</h2></div><a class="btn btn-line" href="/blog/">Ver todos os artigos</a></div><div class="posts">${more.map((x) => `<a class="card" href="/blog/${x.slug}/"><time datetime="${x.date}">${pubDate(x.date)}</time><b>${esc(x.title)}</b></a>`).join('')}</div></div></section>` : ''),
+      ld: [c.ld, { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.description, datePublished: p.date, dateModified: p.updated || p.date,
+        url: SITE + path, mainEntityOfPage: SITE + path, inLanguage: 'pt-PT',
+        author: { '@type': 'Person', name: AUTHOR, url: SITE + '/sobre/' },
+        publisher: { '@type': 'Organization', name: 'Abastece Hoje', url: SITE + '/', logo: { '@type': 'ImageObject', url: SITE + '/assets/brand/icon-512.png' } } }],
+    }));
+    lastmod.set(path, p.updated || p.date);
+  }
 }
 
 // ---- Páginas legales ----

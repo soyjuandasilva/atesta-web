@@ -73,7 +73,7 @@ header .btn { margin-left: auto }
 .menu .mi { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; flex: none; color: var(--brand) }
 .menu .mi i { width: 14px; height: 14px; border-radius: 50%; background: var(--c) }
 .menu .panel .btn { display: flex; margin-left: 0; width: 100%; margin: 18px 0 0 }
-@media (max-width: 920px) { .menu { display: block } header.top .wrap { gap: 10px } }
+@media (max-width: 920px) { .menu { display: block; margin-left: auto } header.top .wrap { gap: 10px } }
 @media (max-width: 480px) { header.top > .wrap > .btn { display: none } .menu { margin-left: auto } }
 @media (prefers-reduced-motion: no-preference) { .menu[open] .panel { animation: drop .18s ease-out } }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px) } }
@@ -316,6 +316,27 @@ td small { display: block; color: var(--ink-2); font-size: 14px }
 .prose h3 { color: var(--ink); font-size: 20px; font-weight: 700; margin-top: 4px }
 .prose ul { margin: 0; padding-left: 22px; display: grid; gap: 6px }
 .prose a { color: var(--ink); font-weight: 600 }
+
+/* Blog */
+.byline { color: var(--ink-2); font-size: 15px; margin-top: 10px }
+.prose.article { font-size: 18px; line-height: 1.6 }
+.prose.article .lead { font-size: 20px; color: var(--ink) }
+.fig { margin: 10px 0; padding: 18px 20px 14px; display: grid; gap: 8px }
+.fig-t { font: 700 19px/1.2 var(--f-display); color: var(--ink) }
+.fig-n { font-size: 14px; color: var(--ink-2); line-height: 1.45 }
+.hbars { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 15px }
+.hbars li { display: grid; grid-template-columns: minmax(96px, 30%) 1fr auto; align-items: center; gap: 10px }
+.hb-l { text-align: right; color: var(--ink-2); line-height: 1.2 } .hb-v { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+.hb-t { height: 18px } .hb-t i { display: block; height: 100%; border-radius: 4px; background: var(--ink-2); opacity: .35 }
+.hbars li.hi .hb-l { color: var(--ink); font-weight: 700 } .hbars li.hi .hb-t i { background: var(--brand); opacity: 1 }
+@media (max-width: 480px) { .hbars { font-size: 14px } .hbars li { grid-template-columns: 92px 1fr auto; gap: 8px } }
+.fig-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 6px 0 }
+.fig-stats .card { padding: 16px 18px; display: grid; gap: 4px }
+.fig-stats b { font: 800 34px/1 var(--f-display); color: var(--brand) } .fig-stats span { font-size: 15px; color: var(--ink-2); line-height: 1.35 }
+.posts { display: grid; gap: 14px; max-width: 820px }
+.posts a { display: grid; gap: 6px; padding: 20px 22px; text-decoration: none; transition: border-color .15s ease-out }
+.posts a:hover { border-color: var(--brand) }
+.posts time { font-size: 14px; color: var(--ink-2) } .posts b { font: 700 24px/1.15 var(--f-display); color: var(--ink) } .posts span { color: var(--ink-2) }
 
 @media (prefers-reduced-motion: no-preference) {
   .hero h1, .hero .board, .hero .hero-grid { animation: rise .5s cubic-bezier(.2,.7,.2,1) both }
