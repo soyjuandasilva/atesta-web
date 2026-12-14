@@ -39,8 +39,9 @@ ${pins.map(([x, y, v, best]) => `<g><rect x="${x - 32}" y="${y - 30}" width="64"
 <circle cx="200" cy="150" r="16" fill="#2563EB" fill-opacity=".18"/><circle cx="200" cy="150" r="7" fill="#2563EB" stroke="#fff" stroke-width="3"/>
 </svg>`,
 
-    /** La semana que viene con el lunes marcado y la flecha de la previsión. */
-    week: (monday, kind) => {
+    /** La semana que viene con el lunes marcado, la flecha de la previsión, el mes y el año arriba y la
+     *  recomendación debajo. reco: frase corta (cabe ~50 caracteres). */
+    week: (monday, kind, { month = '', year = '', reco = '' } = {}) => {
       const names = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
       const col = kind === 'up' ? 'var(--up)' : kind === 'down' ? 'var(--down)' : 'var(--warn)';
       const arrow = kind === 'unclear'
@@ -48,11 +49,13 @@ ${pins.map(([x, y, v, best]) => `<g><rect x="${x - 32}" y="${y - 30}" width="64"
         : kind === 'down'
           ? `<path d="M38 116 V136 M30 128 L38 136 L46 128" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
           : `<path d="M38 136 V116 M30 124 L38 116 L46 124" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-      return `<svg class="ill ill-wide" viewBox="0 0 360 170" role="img" aria-label="Calendário da próxima semana com a segunda-feira ${monday.getUTCDate()} marcada">
-<rect x="4" y="18" width="352" height="148" rx="18" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/>
+      return `<svg class="ill ill-wide" viewBox="0 0 360 ${reco ? 200 : 170}" role="img" aria-label="Calendário da próxima semana com a segunda-feira ${monday.getUTCDate()} marcada${reco ? `. ${reco}` : ''}">
+<rect x="4" y="18" width="352" height="${reco ? 178 : 148}" rx="18" fill="var(--surface)" stroke="var(--line)" stroke-width="2"/>
 <rect x="60" y="6" width="10" height="26" rx="5" fill="var(--ink-2)"/><rect x="290" y="6" width="10" height="26" rx="5" fill="var(--ink-2)"/>
+${month ? `<text x="180" y="43" text-anchor="middle" fill="var(--ink)" ${DISPLAY} font-weight="800" font-size="17">${month}<tspan fill="var(--ink-2)" font-weight="600"> ${year}</tspan></text>` : ''}
 ${names.map((n, i) => { const d = new Date(monday); d.setUTCDate(d.getUTCDate() + i); const x = 18 + i * 48; return `<g><rect x="${x}" y="54" width="40" height="96" rx="10" fill="${i === 0 ? col : 'var(--surface-2)'}" fill-opacity="${i === 0 ? '.14' : '1'}"${i === 0 ? ` stroke="${col}" stroke-width="2.5"` : ''}/><text x="${x + 20}" y="76" text-anchor="middle" fill="var(--ink-2)" ${BODY} font-weight="600" font-size="12">${n}</text><text x="${x + 20}" y="104" text-anchor="middle" fill="var(--ink)" ${DISPLAY} font-weight="800" font-size="22">${d.getUTCDate()}</text></g>`; }).join('')}
 ${arrow}
+${reco ? `<text x="180" y="180" text-anchor="middle" fill="${col}" ${BODY} font-weight="700" font-size="${reco.length > 44 ? 13.5 : 16}">${reco}</text>` : ''}
 </svg>`;
     },
 

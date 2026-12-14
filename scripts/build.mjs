@@ -595,6 +595,14 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
 
 // ---- Próxima semana ----
 {
+  /** Mes y año del lunes de la previsión y la recomendación del calendario, según el gasóleo
+   *  (la flecha del calendario es la suya); si la gasolina va en otra dirección, se dice de qué combustible es. */
+  function weekInfo() {
+    const k = verdicts.gasoleo.kind, other = verdicts.gasolina.kind !== k;
+    const RECO = { down: 'Espera por segunda: deve ficar mais barato', up: 'Atesta antes de segunda: o preço vai subir', unclear: 'Sem tendência clara: abastece quando precisares' };
+    const m = MONTHS[nextMonday.getUTCMonth()];
+    return { month: m.charAt(0).toUpperCase() + m.slice(1), year: String(nextMonday.getUTCFullYear()), reco: (other && k !== 'unclear' ? 'Gasóleo · ' : '') + RECO[k] };
+  }
   const c = crumbs([['/', 'Abastece Hoje'], ['/proxima-semana/', 'Próxima semana']]);
   const recent = news.filter((n) => !n.t || Date.now() - n.t <= 7 * 86400000).sort((a, b) => (b.t || 0) - (a.t || 0));
   const fmtNewsDate = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
@@ -631,7 +639,7 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
       `Próxima semana (${shortDate(nextMonday)}): gasóleo ${vword('gasoleo')}, gasolina ${vword('gasolina')}`,
       BRANDED('Preço dos combustíveis na próxima semana')),
     description: `Segunda-feira, ${dayMonth(nextMonday)}: o gasóleo ${vlong('gasoleo')}, a gasolina ${vlong('gasolina')} e o GPL ${vlong('gpl')}. Previsão com as notícias desta semana, atualizada várias vezes por dia.`,
-    h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>Preço dos combustíveis na próxima semana: ${dayMonth(nextMonday)}</h1><p class="sub">Previsão para segunda-feira, ${longDate(nextMonday)}, quando os postos mudam os preços. Atualizada várias vezes por dia com as notícias desta semana.</p>`, ILL.week(nextMonday, verdicts.gasoleo.kind))}
+    h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>Preço dos combustíveis na próxima semana: ${dayMonth(nextMonday)}</h1><p class="sub">Previsão para segunda-feira, ${longDate(nextMonday)}, quando os postos mudam os preços. Atualizada várias vezes por dia com as notícias desta semana.</p>`, ILL.week(nextMonday, verdicts.gasoleo.kind, weekInfo()))}
 <div class="types" style="margin-top:28px">${cards}</div></div></section>`,
     body: `<section class="block" aria-labelledby="nw-t"><div class="wrap"><div class="head"><div><h2 id="nw-t">Notícias desta semana sobre os preços</h2><p>As notícias em que se baseia a previsão, dos últimos 7 dias.</p></div></div>${recent.length ? `<div class="card news">${recent.slice(0, 12).map((n) => `<a href="${esc(n.link)}" rel="nofollow noopener" target="_blank"><b>${esc(n.title)}</b><span>${esc(n.source)} · ${fmtNewsDate(n.t)}</span></a>`).join('')}</div>` : '<div class="card empty">Ainda não há notícias desta semana sobre os preços.</div>'}</div></section>
 ${mondayBlock()}
