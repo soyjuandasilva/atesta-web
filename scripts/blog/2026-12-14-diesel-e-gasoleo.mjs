@@ -1,6 +1,6 @@
 export default {
   slug: 'diesel-e-gasoleo-ou-gasolina',
-  date: '2026-12-28', live: true,
+  date: '2026-12-14', live: true,
   title: 'Diesel é gasóleo ou gasolina? As diferenças explicadas',
   description: 'Diesel e gasóleo são a mesma coisa. Explicamos a diferença para a gasolina, como reconhecer cada combustível na bomba e quanto custa hoje cada um em Portugal.',
   lead: 'Diesel é gasóleo. «Diesel» vem do nome do engenheiro Rudolf Diesel, que inventou o motor; em Portugal, o combustível chama-se oficialmente gasóleo. A gasolina é outro combustível, para outro tipo de motor.',

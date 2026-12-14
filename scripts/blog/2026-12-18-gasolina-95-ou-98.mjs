@@ -1,6 +1,6 @@
 export default {
   slug: 'gasolina-95-ou-98-qual-escolher',
-  date: '2027-01-08', live: true,
+  date: '2026-12-18', live: true,
   title: 'Gasolina 95 ou 98: qual escolher e quanto custa a mais?',
   description: (c) => `A gasolina 98 custa hoje, no mesmo posto, mais ${c.ct(c.pair(3201, 3400).d)} por litro do que a 95. O que muda, que carros precisam dela e quando não vale a pena.`,
   lead: (c) => `A gasolina 98 custa hoje, em média, mais ${c.ct(c.pair(3201, 3400).d)} por litro do que a 95 no mesmo posto. Para a maioria dos carros, é dinheiro que não volta.`,

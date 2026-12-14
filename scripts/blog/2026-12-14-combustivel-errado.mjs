@@ -1,6 +1,6 @@
 export default {
   slug: 'abasteci-com-o-combustivel-errado',
-  date: '2027-01-22',
+  date: '2026-12-14',
   title: 'Abasteci com o combustível errado: o que fazer?',
   description: 'Gasolina num carro a gasóleo ou gasóleo num carro a gasolina: o que fazer logo a seguir, porque não deves ligar o motor, quanto custa e se o seguro cobre.',
   lead: 'Se meteste o combustível errado, a regra mais importante é uma só: não ligues o motor. Enquanto o combustível está no depósito, o problema resolve-se com uma limpeza; depois de chegar ao motor, pode ficar muito caro.',

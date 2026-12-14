@@ -1,6 +1,6 @@
 export default {
   slug: 'gasoleo-b7-ou-b10-diferenca',
-  date: '2027-01-20',
+  date: '2026-12-16',
   title: 'Gasóleo B7 ou B10: qual é a diferença e posso usar no meu carro?',
   description: 'B7 e B10 indicam a percentagem máxima de biodiesel no gasóleo. O que significa cada símbolo na bomba, que carros aceitam B10 e o que acontece se abasteceres o errado.',
   lead: 'O símbolo quadrado na bomba diz que é gasóleo; o número diz quanto biodiesel pode ter. B7 é o gasóleo normal, que serve a todos os carros a gasóleo. B10 tem mais biodiesel e não serve a todos.',

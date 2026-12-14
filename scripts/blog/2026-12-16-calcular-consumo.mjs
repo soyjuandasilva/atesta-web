@@ -1,6 +1,6 @@
 export default {
   slug: 'como-calcular-o-consumo-de-combustivel',
-  date: '2027-01-04', live: true,
+  date: '2026-12-16', live: true,
   title: 'Como calcular o consumo de combustível aos 100 km',
   description: 'O método do depósito cheio, a fórmula e um exemplo com os preços de hoje: como saber quanto gasta o teu carro aos 100 km e quanto te custa cada viagem.',
   lead: 'O computador de bordo dá uma ideia, mas costuma enganar-se para menos. Para saber o consumo real do teu carro precisas de duas idas à bomba e de uma conta simples.',

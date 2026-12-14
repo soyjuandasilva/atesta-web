@@ -1,7 +1,7 @@
 // Vivo. Solo el IVA se calcula exacto (23 % en el continente); el ISP y la taxa de carbono se describen.
 export default {
   slug: 'quanto-pesam-os-impostos-no-preco-dos-combustiveis',
-  date: '2027-01-15', live: true,
+  date: '2026-12-18', live: true,
   title: 'Quanto pesam os impostos no preço dos combustíveis?',
   description: (c) => `Num litro de gasóleo a ${c.e(c.NAT[2101])}, ${c.e(c.NAT[2101] * 23 / 123)} são IVA. Somando o ISP e a taxa de carbono, os impostos são perto de metade do preço. Como se forma o preço de cada litro.`,
   lead: (c) => `Dos ${c.e(c.NAT[2101])} que pagas hoje por um litro de gasóleo, ${c.e(c.NAT[2101] * 23 / 123)} são só IVA. Somando o imposto sobre os produtos petrolíferos e a taxa de carbono, os impostos levam perto de metade de cada litro.`,
