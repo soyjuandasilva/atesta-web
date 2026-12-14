@@ -170,7 +170,7 @@ ${contact}
 <p>Um posto pode mudar o preço a qualquer momento e demorar a comunicá-lo, e os dados podem ter erros na origem. O preço que conta é sempre o afixado no posto. Por isso, o Abastece Hoje não garante que um preço esteja certo no momento em que chegas ao posto.</p>
 
 <h2>A previsão da próxima semana</h2>
-<p>A previsão é feita a partir das notícias publicadas nos últimos 7 dias sobre o preço dos combustíveis. É uma indicação e não uma garantia: o preço final depende do mercado e de cada posto.</p>
+<p>A previsão é feita a partir das notícias sobre o preço dos combustíveis publicadas desde a segunda-feira da semana em curso. É uma indicação e não uma garantia: o preço final depende do mercado e de cada posto.</p>
 
 <h2>Marcas e notícias</h2>
 <p>Os nomes e os logótipos das marcas de combustível pertencem aos seus titulares. O Abastece Hoje usa-os apenas para identificar os postos e não tem relação comercial com essas marcas. Os títulos das notícias pertencem aos meios que as publicaram: o Abastece Hoje mostra o título e a ligação para a fonte.</p>
@@ -213,7 +213,7 @@ export function aboutPage({ ads = false } = {}) {
 <p>Os preços são indicativos: um posto pode mudar o preço e demorar a comunicá-lo. O preço que conta é sempre o afixado no posto.</p>
 
 <h2>Como funciona a previsão</h2>
-<p>Os preços em Portugal costumam mudar à segunda-feira. Para a previsão, o Abastece Hoje lê os títulos das notícias dos últimos 7 dias sobre o preço dos combustíveis e resume o que anunciam: se o gasóleo e a gasolina vão subir, descer ou ficar iguais. Na página <a href="/proxima-semana/">Próxima semana</a> vês a previsão e as notícias em que se baseia.</p>
+<p>Os preços em Portugal costumam mudar à segunda-feira. Para a previsão, o Abastece Hoje lê os títulos das notícias publicadas desde segunda-feira sobre o preço dos combustíveis e resume o que anunciam: se o gasóleo e a gasolina vão subir, descer ou ficar iguais. Na página <a href="/proxima-semana/">Próxima semana</a> vês a previsão e as notícias em que se baseia.</p>
 
 <h2>Contacto</h2>
 <p>Encontraste um preço errado, um posto que já fechou ou tens uma sugestão? Escreve-nos. Lemos todas as mensagens.</p>

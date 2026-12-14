@@ -18,7 +18,7 @@ export function makeGuides(ctx) {
   const prose = (id, html) => `<section class="block" aria-labelledby="${id}"><div class="wrap prose">${html}</div></section>`;
   const faqBlock = (id, title, faq) => `<section class="block" aria-labelledby="${id}"><div class="wrap"><div class="head"><div><h2 id="${id}">${title}</h2></div></div><div class="card faq">${faq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${q}</summary><p class="ans">${a}</p></details>`).join('')}</div></div></section>`;
   const faqLd = (faq) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) });
-  const vtxt = (k) => ({ up: 'deve subir', down: 'deve descer', unclear: 'não tem previsão clara' }[verdicts[k].kind]);
+  const vtxt = (k) => (verdicts[k].none ? 'ainda não tem previsão' : { up: 'deve subir', down: 'deve descer', unclear: 'não tem previsão clara' }[verdicts[k].kind]);
 
   const homeFaq = [
     ['Qual é o preço dos combustíveis hoje?', `Hoje, a média em Portugal continental é de ${n3(NAT[3201])} € por litro na gasolina simples 95, ${n3(NAT[2101])} € no gasóleo simples e ${n3(NAT[1120])} € no GPL Auto, segundo os preços que ${int(stations.length)} postos comunicaram à DGEG.`],

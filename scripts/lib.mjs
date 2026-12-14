@@ -92,9 +92,11 @@ export function headlineCents(title, fam) {
   return null;
 }
 
-/** Veredicto de la semana para [fam] con las noticias de los últimos 7 días. */
-export function mondayVerdict(news, fam, now = Date.now()) {
-  const recent = news.filter((n) => !n.t || now - n.t <= 7 * 86400000).sort((a, b) => (b.t || 0) - (a.t || 0));
+/** Veredicto del próximo lunes para [fam] con las noticias publicadas desde [since] (ms): el lunes de
+ *  esta semana. Las de antes hablan del cambio de este lunes, que ya está en los postos. Sin fecha, no cuenta.
+ *  none = aún no hay ningún titular con dirección (suele pasar de lunes a miércoles). */
+export function mondayVerdict(news, fam, since) {
+  const recent = news.filter((n) => n.t && n.t >= since).sort((a, b) => b.t - a.t);
   const signals = recent.map((n) => [n, headlineDirection(n.title, fam)]).filter((x) => x[1]);
   const up = signals.filter((s) => s[1] === 'up').length;
   const down = signals.filter((s) => s[1] === 'down').length;
@@ -103,5 +105,5 @@ export function mondayVerdict(news, fam, now = Date.now()) {
   // Céntimos: solo si al menos 2 titulares dan una cifra y no se separan más de 3 céntimos.
   const vals = kind === 'unclear' ? [] : evidence.map((n) => headlineCents(n.title, fam)).filter((v) => v != null).sort((a, b) => a - b);
   const cents = vals.length >= 2 && vals[vals.length - 1] - vals[0] <= 3 ? vals[Math.floor((vals.length - 1) / 2)] : null;
-  return { kind, up, down, evidence, cents };
+  return { kind, up, down, evidence, cents, none: up + down === 0 };
 }

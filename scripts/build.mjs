@@ -251,7 +251,12 @@ const FAM = {
   gasolina: { label: 'gasolina', of: 'da gasolina', main: 3201, page: '/gasolina/' },
   gpl: { label: 'GPL', of: 'do GPL', main: 1120, page: '/gpl/' },
 };
-const verdicts = Object.fromEntries(Object.keys(FAM).map((k) => [k, mondayVerdict(news, k)]));
+// Noticias que cuentan para la previsión del próximo lunes: las publicadas desde el lunes de esta semana.
+const WEEK_START = +nextMonday - 7 * 86400000;
+const verdicts = Object.fromEntries(Object.keys(FAM).map((k) => [k, mondayVerdict(news, k, WEEK_START)]));
+/** Texto y consejo de la previsión; sin noticias todavía, lo dice en vez de «sem previsão clara». */
+const NO_NEWS = { say: 'Ainda sem previsão', tip: 'As estimativas para segunda-feira costumam sair à quinta-feira. Até lá, abastece quando precisares.' };
+const vinfo = (v) => (v.none ? NO_NEWS : VERDICT[v.kind]);
 
 const FAM_CAP = { gasoleo: 'Gasóleo', gasolina: 'Gasolina', gpl: 'GPL' };
 const FC_ICON = {
@@ -272,16 +277,16 @@ function nextCard(fam, ctx = null) {
   const when = days === 1 ? 'amanhã' : `daqui a ${days} dias`;
   const c = k === 'unclear' ? null : v.cents;
   const sign = k === 'up' ? 1 : -1;
-  const say = k === 'unclear' ? `${FAM_CAP[fam]}: sem previsão clara` : `${FAM_CAP[fam]} deve ${k === 'up' ? 'subir' : 'descer'}${c ? ` <span class="fc-cents">~${n1(c).replace(/,0$/, '')} cêntimos</span>` : ''}`;
+  const say = k === 'unclear' ? `${FAM_CAP[fam]}: ${v.none ? 'ainda sem previsão' : 'sem previsão clara'}` : `${FAM_CAP[fam]} deve ${k === 'up' ? 'subir' : 'descer'}${c ? ` <span class="fc-cents">~${n1(c).replace(/,0$/, '')} cêntimos</span>` : ''}`;
   const nums = ctx && ctx.price ? [`<div><span class="lb">${esc(ctx.label)}</span>${seg(ctx.price, ctx.fid)}</div>`,
     ...(c ? [`<div class="fc-est"><span class="lb">Segunda-feira (estimativa)</span>${seg(ctx.price + sign * c / 100, ctx.fid)}</div>`,
       `<div><span class="lb">Num depósito de 50 litros</span><b>~${n2(c / 2)} € ${k === 'up' ? 'a mais' : 'a menos'}</b></div>`] : [])] : [];
   const total = v.up + v.down;
   const conf = k === 'unclear'
-    ? (total ? `<p class="fc-conf-t">${v.down} ${v.down === 1 ? 'notícia aponta' : 'notícias apontam'} para descida e ${v.up} para subida.</p>` : '<p class="fc-conf-t">Ainda não há notícias desta semana sobre o preço.</p>')
+    ? (total ? `<p class="fc-conf-t">${v.down} ${v.down === 1 ? 'notícia aponta' : 'notícias apontam'} para descida e ${v.up} para subida.</p>` : '<p class="fc-conf-t">Ainda não há notícias sobre o preço da próxima semana. As primeiras estimativas costumam sair à quinta-feira.</p>')
     : `<p class="fc-conf-t">${v.evidence.length} de ${total} ${total === 1 ? 'notícia desta semana aponta' : 'notícias desta semana apontam'} para ${k === 'up' ? 'subida' : 'descida'}</p><div class="fc-bar" aria-hidden="true"><i style="width:${Math.round(v.evidence.length / total * 100)}%"></i></div>`;
   const ev = ctx && ctx.news === false ? [] : v.evidence.slice(0, 6);
-  const [ic, act] = FC_ACT[k];
+  const [ic, act] = v.none ? ['fill', 'Previsão a partir de quinta-feira'] : FC_ACT[k];
   return `<div class="fc fc-${k}" aria-labelledby="next-${fam}">
 <h2 id="next-${fam}">Preço ${FAM[fam].of} na próxima semana</h2>
 <p class="fc-when">${FC_ICON.cal}Segunda-feira, ${dayMonth(nextMonday)} · ${when}</p>
@@ -472,7 +477,7 @@ const updLine = `Preços comunicados pelos postos à DGEG. Últimos dados: ${upd
     const page = f.fam === 'gasoleo' ? '/gasoleo/' : f.fam === 'gpl' ? '/gpl/' : '/gasolina/';
     return `<a class="cell" href="${page}"><span class="fuel">${f.short}${ch != null && Math.abs(ch) >= 0.0005 ? ARROW[ch > 0 ? 'up' : 'down'] : ''}</span>${seg(NAT[fid], fid, 'l', true)}<span class="note">${ch != null ? `${Math.abs(ch) < 0.0005 ? 'Igual' : ch > 0 ? 'Subida de ' + n1(ch * 100) + ' cêntimos' : 'Descida de ' + n1(-ch * 100) + ' cêntimos'} esta semana` : `Média em ${int(COUNT[fid])} postos`}</span></a>`;
   }).join('');
-  const next = Object.keys(FAM).map((k) => { const v = verdicts[k]; return `<a class="cell" href="/proxima-semana/"><span class="fuel">${k === 'gpl' ? 'GPL' : k === 'gasoleo' ? 'Gasóleo' : 'Gasolina'}</span><span class="next" style="padding:0;background:none"><span class="say ${v.kind}" style="color:var(--${v.kind === 'up' ? 'up' : v.kind === 'down' ? 'down' : 'warn'})">${VERDICT[v.kind].say}</span></span><span class="note">${VERDICT[v.kind].tip}</span></a>`; }).join('');
+  const next = Object.keys(FAM).map((k) => { const v = verdicts[k]; return `<a class="cell" href="/proxima-semana/"><span class="fuel">${k === 'gpl' ? 'GPL' : k === 'gasoleo' ? 'Gasóleo' : 'Gasolina'}</span><span class="next" style="padding:0;background:none"><span class="say ${v.kind}" style="color:var(--${v.kind === 'up' ? 'up' : v.kind === 'down' ? 'down' : 'warn'})">${vinfo(v).say}</span></span><span class="note">${vinfo(v).tip}</span></a>`; }).join('');
   const places = districts.map((d) => `<a href="${d.url}"><b>${esc(d.name)}</b><span>${int(d.list.length)} postos · gasóleo ${n3(avg(d.list, 2101))} €</span></a>`).join('');
   const c = crumbs([['/', 'Abastece Hoje']]);
   const html = layout({
@@ -601,18 +606,19 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
     const k = verdicts.gasoleo.kind, other = verdicts.gasolina.kind !== k;
     const RECO = { down: 'Espera por segunda: deve ficar mais barato', up: 'Atesta antes de segunda: o preço vai subir', unclear: 'Sem tendência clara: abastece quando precisares' };
     const m = MONTHS[nextMonday.getUTCMonth()];
-    return { month: m.charAt(0).toUpperCase() + m.slice(1), year: String(nextMonday.getUTCFullYear()), reco: (other && k !== 'unclear' ? 'Gasóleo · ' : '') + RECO[k] };
+    return { month: m.charAt(0).toUpperCase() + m.slice(1), year: String(nextMonday.getUTCFullYear()),
+      reco: verdicts.gasoleo.none ? 'Previsão a partir de quinta-feira' : (other && k !== 'unclear' ? 'Gasóleo · ' : '') + RECO[k] };
   }
   const c = crumbs([['/', 'Abastece Hoje'], ['/proxima-semana/', 'Próxima semana']]);
-  const recent = news.filter((n) => !n.t || Date.now() - n.t <= 7 * 86400000).sort((a, b) => (b.t || 0) - (a.t || 0));
+  const recent = news.filter((n) => n.t && n.t >= WEEK_START).sort((a, b) => b.t - a.t);
   const fmtNewsDate = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
-  const vtxt = (k) => ({ up: 'deve subir', down: 'deve descer', unclear: 'não tem previsão clara' }[verdicts[k].kind]);
+  const vtxt = (k) => (verdicts[k].none ? 'ainda não tem previsão' : { up: 'deve subir', down: 'deve descer', unclear: 'não tem previsão clara' }[verdicts[k].kind]);
   // Para el título: «desce ~2 cênt.», «sobe», «sem previsão».
   const vcents = (k) => (verdicts[k].cents ? ` ~${n1(verdicts[k].cents).replace(/,0$/, '')} cênt.` : '');
   const vword = (k) => ({ up: 'sobe', down: 'desce', unclear: 'sem previsão' }[verdicts[k].kind]) + (verdicts[k].kind === 'unclear' ? '' : vcents(k));
   const vlong = (k) => vtxt(k) + (verdicts[k].kind !== 'unclear' && verdicts[k].cents ? ` cerca de ${n1(verdicts[k].cents).replace(/,0$/, '')} cêntimos` : '');
   const psFaq = [
-    ['Os combustíveis sobem ou descem na próxima semana?', `Para segunda-feira, ${longDate(nextMonday)}, o gasóleo ${vtxt('gasoleo')}, a gasolina ${vtxt('gasolina')} e o GPL ${vtxt('gpl')}, segundo as notícias dos últimos 7 dias.`],
+    ['Os combustíveis sobem ou descem na próxima semana?', `Para segunda-feira, ${longDate(nextMonday)}, o gasóleo ${vtxt('gasoleo')}, a gasolina ${vtxt('gasolina')} e o GPL ${vtxt('gpl')}, segundo as notícias publicadas desde segunda-feira.`],
     ['Quando mudam os preços dos combustíveis em Portugal?', 'Sobretudo à segunda-feira. Os postos ajustam as tabelas à variação das cotações internacionais, do câmbio euro-dólar e do desconto do ISP da semana anterior.'],
     ['Quando sai a previsão para a próxima semana?', 'As primeiras estimativas aparecem na imprensa à quinta-feira e confirmam-se à sexta, depois do fecho dos mercados e da portaria do ISP. O Abastece Hoje atualiza a previsão várias vezes por dia.'],
     ['A previsão é fiável?', 'Costuma acertar na direção, porque a imprensa calcula-a a partir das cotações da semana. Os cêntimos exatos variam de posto para posto e o mercado ainda pode mexer até ao fim da semana.'],
@@ -632,16 +638,16 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
     }).filter(Boolean);
     return rows.length ? `<section class="block" aria-labelledby="sem-t"><div class="wrap prose"><h2 id="sem-t">O que mudou na segunda-feira, ${dayMonth(lastMon)}</h2><p>Comparação entre a média de ${dayMonth(ymd(before))} e a de hoje, com os preços de todos os postos:</p><ul>${rows.join('')}</ul></div></section>` : '';
   }
-  const cards = Object.keys(FAM).map((k) => { const v = verdicts[k]; return `<div class="card today"><div class="today-top"><h2>${k === 'gpl' ? 'GPL' : k === 'gasoleo' ? 'Gasóleo' : 'Gasolina'}</h2>${ARROW[v.kind] || ''}</div><div style="font:800 34px/1.04 var(--f-display);color:var(--${v.kind === 'up' ? 'up' : v.kind === 'down' ? 'down' : 'warn'})">${VERDICT[v.kind].say}</div><p class="muted">${VERDICT[v.kind].tip}</p><p class="muted">Hoje: ${seg(NAT[FAM[k].main], FAM[k].main, 's')} <a href="${FAM[k].page}">Ver o preço ${FAM[k].of}</a></p></div>`; }).join('');
+  const cards = Object.keys(FAM).map((k) => { const v = verdicts[k]; return `<div class="card today"><div class="today-top"><h2>${k === 'gpl' ? 'GPL' : k === 'gasoleo' ? 'Gasóleo' : 'Gasolina'}</h2>${ARROW[v.kind] || ''}</div><div style="font:800 34px/1.04 var(--f-display);color:var(--${v.kind === 'up' ? 'up' : v.kind === 'down' ? 'down' : 'warn'})">${vinfo(v).say}</div><p class="muted">${vinfo(v).tip}</p><p class="muted">Hoje: ${seg(NAT[FAM[k].main], FAM[k].main, 's')} <a href="${FAM[k].page}">Ver o preço ${FAM[k].of}</a></p></div>`; }).join('');
   const html = layout({
     path: '/proxima-semana/', nav: '/proxima-semana/',
-    title: fit(`Combustíveis na próxima semana (${shortDate(nextMonday)}): gasóleo ${vword('gasoleo')}, gasolina ${vword('gasolina')}`,
+    title: verdicts.gasoleo.none && verdicts.gasolina.none ? `Preço dos combustíveis na próxima semana (${shortDate(nextMonday)})` : fit(`Combustíveis na próxima semana (${shortDate(nextMonday)}): gasóleo ${vword('gasoleo')}, gasolina ${vword('gasolina')}`,
       `Próxima semana (${shortDate(nextMonday)}): gasóleo ${vword('gasoleo')}, gasolina ${vword('gasolina')}`,
       BRANDED('Preço dos combustíveis na próxima semana')),
-    description: `Segunda-feira, ${dayMonth(nextMonday)}: o gasóleo ${vlong('gasoleo')}, a gasolina ${vlong('gasolina')} e o GPL ${vlong('gpl')}. Previsão com as notícias desta semana, atualizada várias vezes por dia.`,
+    description: Object.values(verdicts).every((v) => v.none) ? `Segunda-feira, ${dayMonth(nextMonday)}: ainda não há notícias sobre o preço dos combustíveis. As estimativas costumam sair à quinta-feira; vê aqui o que mudou esta segunda.` : `Segunda-feira, ${dayMonth(nextMonday)}: o gasóleo ${vlong('gasoleo')}, a gasolina ${vlong('gasolina')} e o GPL ${vlong('gpl')}. Previsão com as notícias desta semana, atualizada várias vezes por dia.`,
     h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>Preço dos combustíveis na próxima semana: ${dayMonth(nextMonday)}</h1><p class="sub">Previsão para segunda-feira, ${longDate(nextMonday)}, quando os postos mudam os preços. Atualizada várias vezes por dia com as notícias desta semana.</p>`, ILL.week(nextMonday, verdicts.gasoleo.kind, weekInfo()))}
 <div class="types" style="margin-top:28px">${cards}</div></div></section>`,
-    body: `<section class="block" aria-labelledby="nw-t"><div class="wrap"><div class="head"><div><h2 id="nw-t">Notícias desta semana sobre os preços</h2><p>As notícias em que se baseia a previsão, dos últimos 7 dias.</p></div></div>${recent.length ? `<div class="card news">${recent.slice(0, 12).map((n) => `<a href="${esc(n.link)}" rel="nofollow noopener" target="_blank"><b>${esc(n.title)}</b><span>${esc(n.source)} · ${fmtNewsDate(n.t)}</span></a>`).join('')}</div>` : '<div class="card empty">Ainda não há notícias desta semana sobre os preços.</div>'}</div></section>
+    body: `<section class="block" aria-labelledby="nw-t"><div class="wrap"><div class="head"><div><h2 id="nw-t">Notícias desta semana sobre os preços</h2><p>As notícias em que se baseia a previsão, publicadas desde segunda-feira.</p></div></div>${recent.length ? `<div class="card news">${recent.slice(0, 12).map((n) => `<a href="${esc(n.link)}" rel="nofollow noopener" target="_blank"><b>${esc(n.title)}</b><span>${esc(n.source)} · ${fmtNewsDate(n.t)}</span></a>`).join('')}</div>` : '<div class="card empty">Ainda não há notícias sobre os preços da próxima semana. As primeiras estimativas costumam sair à quinta-feira, depois de conhecidas as cotações da semana.</div>'}</div></section>
 ${mondayBlock()}
 <section class="block" aria-labelledby="como-t"><div class="wrap prose">
 <h2 id="como-t">Quando mudam os preços dos combustíveis</h2>
@@ -659,7 +665,7 @@ ${mondayBlock()}
 </div><div class="wrap"><div class="tbl" style="max-width:640px"><table><thead><tr><th>Variação por litro</th><th class="num">40 litros</th><th class="num">50 litros</th><th class="num">60 litros</th></tr></thead><tbody>${[1, 2, 5, 10].map((c) => `<tr><td>${c} ${c === 1 ? 'cêntimo' : 'cêntimos'}</td>${[40, 50, 60].map((l) => `<td class="num">${n2(c * l / 100)} €</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
 <div class="wrap prose" style="margin-top:28px">
 <h2>Como fazemos a previsão</h2>
-<p>O Abastece Hoje lê as notícias sobre o preço dos combustíveis várias vezes por dia e separa o que cada título diz de cada combustível: em «gasóleo sobe e gasolina desce», a subida conta para o gasóleo e a descida para a gasolina. Depois conta quantas notícias dos últimos 7 dias apontam para cada lado. Quando não há acordo, dizemos que não há previsão clara.</p>
+<p>O Abastece Hoje lê as notícias sobre o preço dos combustíveis várias vezes por dia e separa o que cada título diz de cada combustível: em «gasóleo sobe e gasolina desce», a subida conta para o gasóleo e a descida para a gasolina. Depois conta quantas notícias publicadas desde segunda-feira apontam para cada lado (as anteriores falam da mudança que já aconteceu). Quando não há acordo, dizemos que não há previsão clara.</p>
 <p>É uma previsão e não uma garantia: o preço final depende do mercado até ao fim da semana e de cada posto. Na segunda-feira, vê os <a href="/postos/">preços reais de cada posto</a>.</p>
 </div></section>
 <section class="block" aria-labelledby="faqps-t"><div class="wrap"><div class="head"><div><h2 id="faqps-t">Perguntas sobre os preços da próxima semana</h2></div></div><div class="card faq">${psFaq.map(([q, a], i) => `<details${i === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p class="ans">${esc(a)}</p></details>`).join('')}</div></div></section>` + appBand('A previsão de segunda-feira no teu telemóvel'),
