@@ -19,6 +19,7 @@ import { legalPages, aboutPage } from './legal.mjs';
 import { makeSummaries } from './summaries.mjs';
 import { makeGuides } from './guides.mjs';
 import { loadPosts, blogHelpers, blogData } from './blog.mjs';
+import { makeMonths } from './months.mjs';
 
 const SITE = (process.env.SITE_URL || 'https://atesta.pages.dev').replace(/\/$/, '');
 const INDEX = process.env.SITE_INDEX === '1';
@@ -149,6 +150,7 @@ const today = todayLisbon();
 const todayD = ymd(today);
 const nextMonday = new Date(todayD); nextMonday.setUTCDate(todayD.getUTCDate() + (((8 - todayD.getUTCDay()) % 7) || 7));
 const days = Object.keys(history).sort();
+const MO = makeMonths({ history, days, ymd, n1, n3, esc, MONTHS });
 const firstDay = days[0];
 
 /** Variación de la media nacional frente a hace 7 días (o null si aún no hay datos). */
@@ -401,7 +403,7 @@ let CSS_V = '', JS_V = '';
 function layout({ path, title, description, h1Section, body, nav, ld = [], type = 'website', noindex = false }) {
   if (!noindex) pages.push(path);
   const lds = ld.filter(Boolean).map((o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('');
-  const navHtml = NAV.map(([u, t]) => `<a href="${u}"${u === nav ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  const navHtml = NAV.map(([u, t]) => `<a href="${u}"${u === nav ? ' aria-current="page"' : ''}${u === '/proxima-semana/' ? ' class="hot"' : ''}>${u === '/proxima-semana/' ? '<i aria-hidden="true"></i>' : ''}${t}</a>`).join('');
   return `<!doctype html>
 <html lang="pt-PT">
 <head>
@@ -609,6 +611,13 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
     return { month: m.charAt(0).toUpperCase() + m.slice(1), year: String(nextMonday.getUTCFullYear()),
       reco: verdicts.gasoleo.none ? 'Previsão a partir de quinta-feira' : (other && k !== 'unclear' ? 'Gasóleo · ' : '') + RECO[k] };
   }
+  // Evolución del mes en curso: media por semana y calendario de días que subieron o bajaron.
+  function monthBlock() {
+    const cur = MO.months[0];
+    if (!cur) return '';
+    const older = MO.months.length > 1;
+    return `<section class="block" aria-labelledby="mes-t"><div class="wrap"><div class="head"><div><h2 id="mes-t">Como evoluíram os preços em ${MONTHS[cur.m]}</h2><p>O preço médio de cada semana e, no calendário, os dias em que a média nacional desceu (verde) ou subiu (vermelho).</p></div>${older ? '<a class="more" href="/historico/">Meses anteriores →</a>' : ''}</div>${MO.weeksChart(cur.y, cur.m)}${MO.calendars(cur.y, cur.m)}${older ? '' : '<p class="muted" style="margin-top:14px">No fim do mês, este resumo fica guardado no <a href="/historico/">histórico de preços</a>.</p>'}</div></section>`;
+  }
   const c = crumbs([['/', 'Abastece Hoje'], ['/proxima-semana/', 'Próxima semana']]);
   const recent = news.filter((n) => n.t && n.t >= WEEK_START).sort((a, b) => b.t - a.t);
   const fmtNewsDate = (t) => { if (!t) return ''; const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}`; };
@@ -647,7 +656,7 @@ ${nextCard(P.fam, { fid, price: NAT[fid], label: 'Média nacional hoje' })}</div
     description: Object.values(verdicts).every((v) => v.none) ? `Segunda-feira, ${dayMonth(nextMonday)}: ainda não há notícias sobre o preço dos combustíveis. As estimativas costumam sair à quinta-feira; vê aqui o que mudou esta segunda.` : `Segunda-feira, ${dayMonth(nextMonday)}: o gasóleo ${vlong('gasoleo')}, a gasolina ${vlong('gasolina')} e o GPL ${vlong('gpl')}. Previsão com as notícias desta semana, atualizada várias vezes por dia.`,
     h1Section: `<section class="hero"><div class="wrap">${c.html}${heroTop(`<h1>Preço dos combustíveis na próxima semana: ${dayMonth(nextMonday)}</h1><p class="sub">Previsão para segunda-feira, ${longDate(nextMonday)}, quando os postos mudam os preços. Atualizada várias vezes por dia com as notícias desta semana.</p>`, ILL.week(nextMonday, verdicts.gasoleo.kind, weekInfo()))}
 <div class="types" style="margin-top:28px">${cards}</div></div></section>`,
-    body: `<section class="block" aria-labelledby="nw-t"><div class="wrap"><div class="head"><div><h2 id="nw-t">Notícias desta semana sobre os preços</h2><p>As notícias em que se baseia a previsão, publicadas desde segunda-feira.</p></div></div>${recent.length ? `<div class="card news">${recent.slice(0, 12).map((n) => `<a href="${esc(n.link)}" rel="nofollow noopener" target="_blank"><b>${esc(n.title)}</b><span>${esc(n.source)} · ${fmtNewsDate(n.t)}</span></a>`).join('')}</div>` : '<div class="card empty">Ainda não há notícias sobre os preços da próxima semana. As primeiras estimativas costumam sair à quinta-feira, depois de conhecidas as cotações da semana.</div>'}</div></section>
+    body: `${monthBlock()}<section class="block" aria-labelledby="nw-t"><div class="wrap"><div class="head"><div><h2 id="nw-t">Notícias desta semana sobre os preços</h2><p>As notícias em que se baseia a previsão, publicadas desde segunda-feira.</p></div></div>${recent.length ? `<div class="card news">${recent.slice(0, 12).map((n) => `<a href="${esc(n.link)}" rel="nofollow noopener" target="_blank"><b>${esc(n.title)}</b><span>${esc(n.source)} · ${fmtNewsDate(n.t)}</span></a>`).join('')}</div>` : '<div class="card empty">Ainda não há notícias sobre os preços da próxima semana. As primeiras estimativas costumam sair à quinta-feira, depois de conhecidas as cotações da semana.</div>'}</div></section>
 ${mondayBlock()}
 <section class="block" aria-labelledby="como-t"><div class="wrap prose">
 <h2 id="como-t">Quando mudam os preços dos combustíveis</h2>
@@ -912,6 +921,45 @@ for (const L of LEGAL) {
     body: `<section class="block"><div class="wrap prose">${ABOUT.body}</div></section>`,
     ld: [c.ld, { '@context': 'https://schema.org', '@type': 'AboutPage', name: ABOUT.title, url: SITE + ABOUT.path, mainEntity: { '@type': 'Organization', name: 'Abastece Hoje', url: SITE + '/', logo: SITE + '/assets/brand/icon-512.png' } }],
   }));
+}
+
+// ---- Histórico de preços: un resumen por mes (media semanal y calendario de días que subieron o bajaron) ----
+{
+  const ord = (y, m) => y * 12 + m;
+  const line = (y, m) => {
+    const sm = MO.summary(y, m);
+    return MO.FUELS_M.map(([fid, name]) => { const x = sm[fid]; if (!x) return ''; const d = x.last[1] - x.first[1];
+      return `${name}: média de ${n3(x.avg)} €, ${Math.abs(d) < 0.0005 ? 'sem variação' : `${d < 0 ? 'desceu' : 'subiu'} ${n1(Math.abs(d) * 100)} cêntimos`} entre ${ymd(x.first[0]).getUTCDate()} e ${ymd(x.last[0]).getUTCDate()} de ${MONTHS[m]}`; }).filter(Boolean);
+  };
+  const isCur = (y, m) => ord(y, m) === ord(MO.months[0].y, MO.months[0].m);
+  for (const { y, m } of MO.months) {
+    const path = MO.monthUrl(y, m), name = MO.monthName(y, m), sm = MO.summary(y, m);
+    const i = MO.months.findIndex((x) => x.y === y && x.m === m), newer = MO.months[i - 1], older = MO.months[i + 1];
+    const c = crumbs([['/', 'Abastece Hoje'], ['/historico/', 'Histórico de preços'], [path, MO.capName(y, m)]]);
+    const facts = MO.FUELS_M.map(([fid, nm]) => { const x = sm[fid]; if (!x) return ''; const d = ymd(x.min[0]), D = ymd(x.max[0]);
+      return `<li><b>${nm}</b>: média de ${n3(x.avg)} € por litro no mês. O dia mais barato foi ${d.getUTCDate()} de ${MONTHS[m]} (${n3(x.min[1])} €) e o mais caro ${D.getUTCDate()} de ${MONTHS[m]} (${n3(x.max[1])} €).</li>`; }).join('');
+    const nav2 = `<p class="mnav">${older ? `<a href="${MO.monthUrl(older.y, older.m)}">← ${MO.capName(older.y, older.m)}</a>` : '<span></span>'}${newer ? `<a href="${MO.monthUrl(newer.y, newer.m)}">${MO.capName(newer.y, newer.m)} →</a>` : ''}</p>`;
+    const first = MO.daysOf(y, m)[0];
+    await out(path, layout({
+      path, nav: '/proxima-semana/',
+      title: `Preço dos combustíveis em ${name}: gasóleo e gasolina dia a dia`,
+      description: `${line(y, m).join('. ')}. Média por semana e calendário dos dias em que o preço desceu ou subiu em ${name}.`.slice(0, 300),
+      h1Section: `<section class="hero"><div class="wrap">${c.html}<h1>Preço dos combustíveis em ${name}</h1><p class="sub">Como evoluiu a média nacional do gasóleo e da gasolina 95 em ${name}${isCur(y, m) ? ', até hoje' : ''}, com os preços que os postos comunicam à DGEG${first && ymd(first).getUTCDate() > 1 ? ` (dados desde ${ymd(first).getUTCDate()} de ${MONTHS[m]})` : ''}.</p></div></section>`,
+      body: `<section class="block"><div class="wrap">${MO.weeksChart(y, m)}${MO.calendars(y, m)}<div class="prose" style="margin-top:28px"><h2>Resumo de ${name}</h2><ul>${facts}</ul><p>Os preços mudam sobretudo à segunda-feira. Vê a <a href="/proxima-semana/">previsão para a próxima semana</a> e os <a href="/postos/">postos mais baratos</a> hoje.</p></div>${nav2}</div></section>`,
+      ld: [c.ld],
+    }));
+    lastmod.set(path, isCur(y, m) ? today : `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(Date.UTC(y, m + 1, 0)).getUTCDate()).padStart(2, '0')}`);
+  }
+  const c = crumbs([['/', 'Abastece Hoje'], ['/historico/', 'Histórico de preços']]);
+  await out('/historico/', layout({
+    path: '/historico/', nav: '/proxima-semana/',
+    title: 'Histórico do preço dos combustíveis em Portugal, mês a mês',
+    description: 'Como evoluiu o preço médio do gasóleo e da gasolina em Portugal em cada mês: média por semana e calendário dos dias em que desceu ou subiu.',
+    h1Section: `<section class="hero"><div class="wrap">${c.html}<h1>Histórico do preço dos combustíveis</h1><p class="sub">Um resumo por mês da média nacional do gasóleo e da gasolina 95, com os preços que os postos comunicam à DGEG.</p></div></section>`,
+    body: `<section class="block"><div class="wrap"><div class="posts">${MO.months.map(({ y, m }) => `<a class="card" href="${MO.monthUrl(y, m)}"><b>${MO.capName(y, m)}</b>${isCur(y, m) ? '<time>Mês em curso</time>' : ''}<span>${line(y, m).map(esc).join('.<br>')}.</span></a>`).join('')}</div></div></section>`,
+    ld: [c.ld],
+  }));
+  lastmod.set('/historico/', today);
 }
 
 // ---- 404, datos para «perto de mim», sitemap, robots, cabeceras ----
