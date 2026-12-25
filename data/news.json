@@ -30,16 +30,16 @@
   "t": 1797592335000
  },
  {
-  "title": "O preço dos combustíveis na próxima semana",
-  "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQaDczRkdIZlR4WjM3LVhrdmYyTlljSUFCXzJmSG0zU0tXSWZucHhnZnZfZDV0RkVYc1pzbEtsbVIyRWhuSDFiMExIOVd4YWhKTFNmSXZMMW9iNE1NQkhzS1lGYkl3VGNOVGtQczRpdFEyU0Z2LUl2VGhLOHY2NU1XS3F6VGYzREhwRkRtMnQ0V194M1owSEl3?oc=5",
-  "source": "A Bola",
-  "t": 1797587160000
- },
- {
   "title": "Preços dos combustíveis descem na próxima semana, especialmente no gasóleo",
   "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNc2pzZVFQWlpTS3d3VXVJNVMwaHByUXFDekdyXzFOQzVyX3NpU2pnbXRGVDZZNUZlZ1J1Q3BXSGVUUW15aUVqZTVpT1ZOaVQ4aERKeURXeEl1Rm1JTlVXTXcwUVFmVVFxMmt6SjhIekJROGZWVzJ6ckQxT2VBMkZPeGkybGxMdTUzV1BHRlpFMUdVX3hsMC01TWdxWU5VLUtaSXdvdG9oSHhZTkFSVER0TWtsNVVEcnlYbFkwNEFnSGRwQ1BlVWRtcEIyRy1jenRVYlpDV013?oc=5",
   "source": "Expresso",
   "t": 1796976000000
+ },
+ {
+  "title": "O preço dos combustíveis na próxima semana",
+  "link": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQaDczRkdIZlR4WjM3LVhrdmYyTlljSUFCXzJmSG0zU0tXSWZucHhnZnZfZDV0RkVYc1pzbEtsbVIyRWhuSDFiMExIOVd4YWhKTFNmSXZMMW9iNE1NQkhzS1lGYkl3VGNOVGtQczRpdFEyU0Z2LUl2VGhLOHY2NU1XS3F6VGYzREhwRkRtMnQ0V194M1owSEl3?oc=5",
+  "source": "A Bola",
+  "t": 1797587160000
  },
  {
   "title": "Atestar antes do Natal? Faça-o amanhã. Preço dos combustíveis vai descer",
@@ -54,12 +54,6 @@
   "t": 1797586740000
  },
  {
-  "title": "Preços dos combustíveis: descida ligeira (e a comparação com o Natal de 2025)",
-  "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTE45U1BPUTJYYUV2emhQeVBMc0xoWkZ4Zjk2MkdqT1NWTFpoUktRY0JWdkEwbDdrY2hUQm41UldzU0ZsYUpsQXVMTkNGaVczVm5laHJfTDRZUWE1MlkwRkZiWUlOYnJ4Ym9heXVKX2dGUm9kdlJ3RzNQcWp3eGQ?oc=5",
-  "source": "ZAP Notícias",
-  "t": 1797720600000
- },
- {
   "title": "Combustíveis voltam a baixar na próxima semana",
   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOeWJRMHdNMldJRkkxUHNPUVY0Yl9FSGpDcnpaaFFoN1gtMllRU1V3c21WRm1MenhhVlRGRHQxTDJmWTdTNUVVSmJDa1loQXJrOXUwbUd1dUtlWUlBZ3VvZGhlc3NPNVZYcVo3dzhySkF1YUhOa01CdndvMEpNV2dpamlLMExYVG5UdlN3aWpDRXp3ZUc1andCdXF0ZHZWdDZfbXQwOGhR?oc=5",
   "source": "Jornal de Negócios",
@@ -72,27 +66,27 @@
   "t": 1796976000000
  },
  {
+  "title": "Preços dos combustíveis: descida ligeira (e a comparação com o Natal de 2025)",
+  "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTE45U1BPUTJYYUV2emhQeVBMc0xoWkZ4Zjk2MkdqT1NWTFpoUktRY0JWdkEwbDdrY2hUQm41UldzU0ZsYUpsQXVMTkNGaVczVm5laHJfTDRZUWE1MlkwRkZiWUlOYnJ4Ym9heXVKX2dGUm9kdlJ3RzNQcWp3eGQ?oc=5",
+  "source": "ZAP Notícias",
+  "t": 1797720600000
+ },
+ {
   "title": "Combustíveis | Preço justo desce na semana do Natal: gasóleo está 7,5 cêntimos mais barato do que há duas semanas",
   "link": "https://news.google.com/rss/articles/CBMihgJBVV95cUxQZFdqamppS1ktejUxZFdfZVJFOTZXT2paTVZKNm1rclhJbGdHalJmRFVPNzRnT1pPZHFaUjl0RkFJOEJBeGFEREcxVUJYNGM4TEtCOUgzcDlmNWx4T2NyMXM3aHZUZXhiQTh5YTlwa1pEY19tOUhsNURvbjRqVzdjdV9tQ3BaRklpaUdLUnBjNkFUcHltMFFuQmg2eERIYTNqLVVydmE0UHRRcnEyVU1PSk5DeFY5V3BuaGVzU0h1d3NKa1VxUFpQTERwWDFNOGZFYXdNNjNySkhEdXcyVmNtOUotN3JoVjBUNmNrVWpUV0hLTGVOQ0gxMGlGODlWVHdydExXVHhR?oc=5",
   "source": "Contas Poupança",
   "t": 1798025424000
  },
  {
-  "title": "O preço dos combustíveis na próxima semana",
-  "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOVlI0X0JCRXo0VzFHbDVrcWR1RUZuT2ZPUTk3c1NRdkI2RlBlWTc4b01hbDNGOTJsU3dneEh2XzlNRnQ1QmYwSHRBekpqYzUzWXlSekV4YTlDTGkwUDVYQ0l4MW10M0Q5dThnQTFsMF8wMUllcG1VM2NHTUd4UXpMYmFCRDFmWkNQZjhFYjFNeHVFa1dN?oc=5",
-  "source": "SAPO",
-  "t": 1797583560000
+  "title": "Preço dos combustíveis na próxima semana | 21 a 27 de dezembro",
+  "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOZ2tHY2MyRFBxTkF6LWdSWjZWRWpDdFd3OFNIdk1oVWNrSFY5TDN4MTl0NHpncnVyZE5UeWRPd1ZNV3AwSU1SclpZQVlLTnJoYjlIY1FpSk5BNFZ3VEw2RDBVeTZ1ODJqRWhHcGdZUUlMNHhxLUlqdFN3QlhtLW1qQ0EyY0l1T2tQZkNiXzdjdjdwM1Fad3hFRzRieV91WjZKbVpUbUhqN1k0T1pCUm1zWHlYdG5fRkk3NEFZ?oc=5",
+  "source": "Automóvel Club de Portugal | ACP",
+  "t": 1797574382000
  },
  {
   "title": "Próxima semana traz excelentes notícias no preço dos combustíveis",
   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxQU2piQ3JVSlFPZExHNFg5bXM4cHV0YXIyNUlOZERwRG5Jdy1RTEVyOW1XamYyamM0VnNvQ3k3NElCQXV5OXY3cUNOM28zUnBVdXd2TTdMc3c3OGlKNUtPVzVhZWhhSFdrYjRLaDZseDVncS0zSGVrZmIzT0JnUGM5VWNSVklJaFQxT0MtZkxvbEdZQWxXeHRicWZpWDYzQjByZExXeTRjeDQxUWZqc3oxZ2thVEVUQQ?oc=5",
   "source": "A Bola",
-  "t": 1796976000000
- },
- {
-  "title": "ATUALIZAÇÃO ISP | Preço dos combustíveis na próxima semana (14 a 20 de dezembro)",
-  "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNbGtPcjcycEEzTVZZYTV5OE9JQVMyWWVtZWVGMTlMak4yWDBCX1RMaXFrZ0JZc0p5MHJmQnFqckRiMUNtTV8wbGc1eF85NzFLV0lJVlR1OVdDTTRKZHZyUlFqVnBiNjZkSEdqdXBkcGV4eUMzbHJ6SFN4bV91Q0dlU2FlaWRwRWRZM21sRzAxSnV6QkdROHpPWU44U2Y3STNncjI4ZWhZRlBSTzJjQmFKbnB2TTlkR3NMTzlSM2J0YTdvVnYwenc?oc=5",
-  "source": "Contas Poupança",
   "t": 1796976000000
  },
  {
@@ -102,16 +96,22 @@
   "t": 1798017000000
  },
  {
+  "title": "ATUALIZAÇÃO ISP | Preço dos combustíveis na próxima semana (14 a 20 de dezembro)",
+  "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNbGtPcjcycEEzTVZZYTV5OE9JQVMyWWVtZWVGMTlMak4yWDBCX1RMaXFrZ0JZc0p5MHJmQnFqckRiMUNtTV8wbGc1eF85NzFLV0lJVlR1OVdDTTRKZHZyUlFqVnBiNjZkSEdqdXBkcGV4eUMzbHJ6SFN4bV91Q0dlU2FlaWRwRWRZM21sRzAxSnV6QkdROHpPWU44U2Y3STNncjI4ZWhZRlBSTzJjQmFKbnB2TTlkR3NMTzlSM2J0YTdvVnYwenc?oc=5",
+  "source": "Contas Poupança",
+  "t": 1796976000000
+ },
+ {
   "title": "ATUALIZAÇÃO ISP | Preço dos combustíveis na próxima semana (21 a 27 de dezembro)",
   "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxPRUVuNk8zM1lPVTJrN2hvVnkxX2NhUGFaUVJNaWR0MlBKNlFEcXFzdDZjNDJoUUhqQW5ESm9VZUtmUzd4d3RyanhwZW1OYWJ2WkVOYjdhbl8zczFSSFpGcmhhTERLZndQZTlHd3ZfZGRWLXFXQkkyN0J1dmQ1UmpMMVlWbk1nV2p1OXE0b0tFNlhacEJGWXdmOTd5NWFtcUJPRENoWnBvSi1xQW85Wmk2ZFZNdjY3cjN1b1F1RTdvWi15VXlsN0E?oc=5",
   "source": "Contas Poupança",
   "t": 1797583287000
  },
  {
-  "title": "ATUALIZAÇÃO ISP | Preço dos combustíveis na próxima semana (7 a 13 de dezembro)",
-  "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOWVh6aTBTU0xvMzlqOUVqLXhtT0ZISjViUVh3TXpZM3ZOZjlhaEs2ajVpMlVNRU9mRDlfQURhNVU5VlhzRXlLZGo3ZUxzZ19qWjJGOWh1U0QteTRMTDBfYUVkRXBIOTBfdGM0dERmU0ZZeWlQYVI4MzJHOHJmVkJEQ1kyaEdfN1BzdDRFSFBsRFNYWFVEWHhIc2NYTUo1NDZkdHRNTUNjR21QSUFYd1lmbXN5c3VDZ1dFaXZNbXdWNzltUHBQ?oc=5",
-  "source": "Contas Poupança",
-  "t": 1796371200000
+  "title": "Precisa de abastecer? Espere pela próxima semana, combustíveis deverão ficar mais baratos",
+  "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQMktabDJSMGxBekw3VlFfVmk2MVRhRDZyT00xZC1IYVUwMFJaVlEyMVoyWmwyN2NmVGhvcHRmNXRuOFpOYUhVTXB2OUoxSDNjM0diSFdpdjBYeGE1TWtMcVpjVE5KeDIwRlBuRDBRZ0V5T0NYbC1IWWZNaGhvU2xlNHVDWTRPeXZWUEszZVNTTG14M21YYlB2aGVOLUNPenU5RVQ0OC1JTWx4aUVjR09uMzBkTHpmLWNjWkVDQUUyNXVpTFp4UXc?oc=5",
+  "source": "SIC Notícias",
+  "t": 1796976000000
  },
  {
   "title": "Redução do desconto pelo Governo faz combustíveis descerem menos na próxima semana",
@@ -120,10 +120,10 @@
   "t": 1797062400000
  },
  {
-  "title": "Precisa de abastecer? Espere pela próxima semana, combustíveis deverão ficar mais baratos",
-  "link": "https://news.google.com/rss/articles/CBMixgFBVV95cUxQMktabDJSMGxBekw3VlFfVmk2MVRhRDZyT00xZC1IYVUwMFJaVlEyMVoyWmwyN2NmVGhvcHRmNXRuOFpOYUhVTXB2OUoxSDNjM0diSFdpdjBYeGE1TWtMcVpjVE5KeDIwRlBuRDBRZ0V5T0NYbC1IWWZNaGhvU2xlNHVDWTRPeXZWUEszZVNTTG14M21YYlB2aGVOLUNPenU5RVQ0OC1JTWx4aUVjR09uMzBkTHpmLWNjWkVDQUUyNXVpTFp4UXc?oc=5",
-  "source": "SIC Notícias",
-  "t": 1796976000000
+  "title": "O preço dos combustíveis na próxima semana",
+  "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOVlI0X0JCRXo0VzFHbDVrcWR1RUZuT2ZPUTk3c1NRdkI2RlBlWTc4b01hbDNGOTJsU3dneEh2XzlNRnQ1QmYwSHRBekpqYzUzWXlSekV4YTlDTGkwUDVYQ0l4MW10M0Q5dThnQTFsMF8wMUllcG1VM2NHTUd4UXpMYmFCRDFmWkNQZjhFYjFNeHVFa1dN?oc=5",
+  "source": "SAPO",
+  "t": 1797583560000
  },
  {
   "title": "⛽ Gasóleo volta a valores de julho. Combustíveis descem para a semana",
