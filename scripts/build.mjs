@@ -30,7 +30,10 @@ if (ADS && !/^ca-pub-\d{10,20}$/.test(ADS)) throw new Error(`ADSENSE_CLIENT no v
 const CFA = INDEX ? (process.env.CF_BEACON_TOKEN || '').trim() : '';
 if (CFA && !/^[0-9a-f]{32}$/i.test(CFA)) throw new Error(`CF_BEACON_TOKEN no válido: «${CFA}» (32 caracteres hexadecimales)`);
 const LEGAL = legalPages({ ads: !!ADS, cfa: !!CFA });
-const ABOUT = aboutPage({ ads: !!ADS });
+// Pásala a true cuando la app esté en Google Play: vuelven /app/, la banda, los enlaces de cabecera, menú y pie,
+// y la frase de /sobre/. Antes, cambia los «brevemente» de la banda y de /app/ por el enlace de instalación.
+const APP_LIVE = false;
+const ABOUT = aboutPage({ ads: !!ADS, app: APP_LIVE });
 const OUT = 'dist';
 
 const stations = JSON.parse(await readFile('data/stations.json', 'utf8'));
@@ -239,8 +242,6 @@ function diffCell(v, ref) {
   return `<td class="num">${n3(v)} €</td><td class="num"><span class="diff ${Math.abs(d) < 0.0005 ? 'eq' : d < 0 ? 'lo' : 'hi'}">${cents(d)}<span class="bar" style="width:${w.toFixed(0)}px"></span></span></td>`;
 }
 
-// Pásala a true cuando la app esté en Google Play: vuelven la banda y los botones de cabecera y menú.
-const APP_LIVE = false;
 const appBand = (title = 'Alertas de preço no teu telemóvel') => !APP_LIVE ? '' : `<section class="block" aria-labelledby="app-t"><div class="wrap"><div class="app"><div><h2 id="app-t">${title}</h2><p>Diz o preço que queres pagar e o Abastece Hoje avisa-te quando um posto da tua zona chegar lá. Também tens o mapa de todos os postos, os teus favoritos e a previsão de segunda-feira. Grátis, para Android, brevemente no Google Play.</p></div><a class="btn" href="/app/">Ver a app Abastece Hoje</a></div></div></section>`;
 
 const VERDICT = {
@@ -436,7 +437,7 @@ ${body}
 <div><h2>Postos por distrito</h2><ul>${districts.slice(0, 9).map((d) => `<li><a href="${d.url}">${esc(d.name)}</a></li>`).join('')}</ul></div>
 <div><h2>&nbsp;</h2><ul>${districts.slice(9).map((d) => `<li><a href="${d.url}">${esc(d.name)}</a></li>`).join('')}</ul></div>
 <div><h2>Marcas</h2><ul>${brandPages.slice(0, 8).map((b) => `<li><a href="${b.url}">${esc(b.name)}</a></li>`).join('')}<li><a href="/marcas/">Todas as marcas</a></li></ul></div>
-</div><div class="legal"><span>Preços da DGEG (Direção-Geral de Energia e Geologia), comunicados pelos postos. Últimos dados: ${esc(updatedText(lastUpdate))}.</span><span><a href="/app/">App Abastece Hoje para Android</a> · <a href="/privacidade/">Privacidade</a> · <a href="/cookies/">Cookies</a> · <a href="/termos/">Termos de utilização</a> · <a href="/sobre/">Sobre e contacto</a>${GA_ID ? ' · <button type="button" class="linkish" data-consent-open>Preferências de cookies</button>' : ''} · © ${todayD.getUTCFullYear()} Abastece Hoje</span></div></div></footer>
+</div><div class="legal"><span>Preços da DGEG (Direção-Geral de Energia e Geologia), comunicados pelos postos. Últimos dados: ${esc(updatedText(lastUpdate))}.</span><span>${APP_LIVE ? '<a href="/app/">App Abastece Hoje para Android</a> · ' : ''}<a href="/privacidade/">Privacidade</a> · <a href="/cookies/">Cookies</a> · <a href="/termos/">Termos de utilização</a> · <a href="/sobre/">Sobre e contacto</a>${GA_ID ? ' · <button type="button" class="linkish" data-consent-open>Preferências de cookies</button>' : ''} · © ${todayD.getUTCFullYear()} Abastece Hoje</span></div></div></footer>
 ${GA_ID && !ADS ? CONSENT_HTML : ''}<script>${SEG_CLIENT}</script>
 <script src="/assets/app.js?v=${JS_V}" defer></script>
 ${CFA ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${CFA}"}'></script>
@@ -831,8 +832,8 @@ for (const s of stations) {
   }
 }
 
-// ---- App ----
-{
+// ---- App (solo cuando APP_LIVE) ----
+if (APP_LIVE) {
   const c = crumbs([['/', 'Abastece Hoje'], ['/app/', 'App']]);
   const feats = [['Mapa de postos', 'Todos os postos de Portugal com o preço no marcador. Filtra por combustível e distância.'],
     ['Alertas de preço', 'Escolhe o preço que queres pagar e recebe um aviso quando um posto da tua zona chegar lá.'],

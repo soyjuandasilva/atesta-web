@@ -192,7 +192,7 @@ ${ads ? `
 }
 
 // Página «Sobre e contacto»: quién hace la web, de dónde salen los datos y cómo escribirnos.
-export function aboutPage({ ads = false } = {}) {
+export function aboutPage({ ads = false, app = false } = {}) {
   return {
     path: '/sobre/',
     nav: 'Sobre e contacto',
@@ -206,7 +206,7 @@ export function aboutPage({ ads = false } = {}) {
 <p>É um projeto independente: não pertence a nenhuma marca de combustível nem à DGEG, e nenhum posto paga para aparecer ou para ficar à frente na lista.${ads ? ' O site é gratuito e paga-se com publicidade do Google AdSense, que não influencia os preços, a ordem dos postos nem a previsão.' : ' O site é gratuito.'}</p>
 
 <h2>Quem o faz</h2>
-<p>O Abastece Hoje é feito por ${OWNER.name}, em Portugal. Também faz a app Abastece Hoje para Android, com o mapa de postos, alertas de preço e a mesma previsão.</p>
+<p>O Abastece Hoje é feito por ${OWNER.name}, em Portugal.${app ? ' Também faz a app Abastece Hoje para Android, com o mapa de postos, alertas de preço e a mesma previsão.' : ''}</p>
 
 <h2>De onde vêm os preços</h2>
 <p>Os postos são obrigados a comunicar os preços à Direção-Geral de Energia e Geologia (DGEG), que os publica em ${ext('https://precoscombustiveis.dgeg.gov.pt', 'precoscombustiveis.dgeg.gov.pt')}. O Abastece Hoje lê esses dados a cada 2 horas e atualiza todas as páginas quando há preços novos. As médias de cada dia são calculadas a partir de todos os postos com preço.</p>
