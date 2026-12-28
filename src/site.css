@@ -387,3 +387,64 @@ nav.main a.hot[aria-current="page"] { background: var(--brand); color: var(--on-
 .cal-leg .cd { width: 16px; height: 16px; aspect-ratio: auto; border-radius: 4px; display: inline-block; vertical-align: -3px; margin-right: 5px }
 .mnav { display: flex; justify-content: space-between; gap: 12px; max-width: 820px; margin-top: 28px; font-weight: 600 }
 .cal-leg .li { white-space: nowrap }
+
+/* Tablero compacto en el móvil: nombre y nota a la izquierda, precio a la derecha */
+@media (max-width: 440px) {
+  .board { margin-top: 20px }
+  .cell:has(> .seg) { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 14px; align-items: center }
+  .cell:has(> .seg) .fuel { font-size: 18px; align-self: end } .cell:has(> .seg) .note { font-size: 13px; line-height: 1.3; align-self: start }
+  .cell > .seg { grid-column: 2; grid-row: 1 / 3; --h: 26px; padding: 9px 10px 9px 15px }
+  .places { grid-template-columns: repeat(2, minmax(0, 1fr)) } .places a { padding: 12px 14px } .places b { font-size: 17px; overflow-wrap: anywhere }
+}
+@media (max-width: 520px) { .hero .range { grid-template-columns: repeat(2, minmax(0, 1fr)) } .hero .range div:nth-child(3) { grid-column: 1 / -1 } section.block { padding-block: 40px } .hero { padding-block: 20px 36px } }
+
+/* Buscador */
+.find { position: relative; margin-top: 22px; max-width: 520px }
+.find label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px }
+.find-in { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1.5px solid var(--ink-2); border-radius: 14px; padding: 0 14px; color: var(--ink-2) }
+.find-in:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft) } .find-in svg { flex: none }
+.find input { flex: 1; min-width: 0; border: 0; background: none; height: 50px; font-size: 17px; color: var(--ink); outline: 0; -webkit-appearance: none; appearance: none }
+.find input::placeholder { color: var(--ink-2); opacity: 1 }
+.find ul { position: absolute; z-index: 8; left: 0; right: 0; margin: 6px 0 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 20px 40px -20px rgba(8,19,14,.5) }
+.find li + li { border-top: 1px solid var(--line) }
+.find li a { display: grid; gap: 1px; padding: 10px 14px; text-decoration: none } .find li a:hover, .find li[aria-selected="true"] a { background: var(--brand-soft) }
+.find li b { font: 700 17px/1.2 var(--f-display) } .find li span { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.find-s { font-size: 15px; color: var(--ink-2); margin-top: 6px } .find-s:empty { display: none }
+
+/* Postos del concelho */
+.sts { list-style: none; margin: 0; padding: 0 }
+.st { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 14px; padding: 14px 16px; border-top: 1px solid var(--line); align-items: center; position: relative } .st:first-child { border-top: 0 }
+.st:hover { background: var(--bg) }
+.st-m { min-width: 0; display: grid; gap: 2px } .st .n { font: 700 18px/1.2 var(--f-display); text-decoration: none; overflow-wrap: anywhere } .st .n::after { content: ""; position: absolute; inset: 0 }
+.st .a, .st-h { font-size: 14px; color: var(--ink-2); line-height: 1.35 }
+.op { font-weight: 700 } .op.on { color: var(--down) } .op.off { color: var(--up) } .st-h .op::after, dd .op::after { content: " · "; color: var(--ink-2); font-weight: 400 }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px } .tags i { font: 600 12px/1 var(--f-body); color: var(--ink-2); background: var(--surface-2); border-radius: 5px; padding: 4px 6px }
+.st-p { display: flex; gap: 10px } .st-p > span { display: grid; gap: 4px; justify-items: start; align-content: end } .st-p small { font-size: 12px; color: var(--ink-2); line-height: 1.2 }
+.st-p .cur small { color: var(--ink); font-weight: 700 }
+@media (max-width: 760px) { .st { grid-template-columns: 40px minmax(0, 1fr); align-items: start; padding: 14px 12px } .st-p { grid-column: 1 / -1; margin-top: 8px; flex-wrap: wrap } }
+.st-bar { display: grid; gap: 10px; justify-items: start; margin-bottom: 4px }
+.fchips { display: flex; flex-wrap: wrap; gap: 8px }
+.fchips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; min-height: 40px; padding: 8px 14px; font-weight: 600; font-size: 15px; color: var(--ink) }
+.fchips button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand) }
+
+/* Textos y tablas de datos propios */
+.lead2 { max-width: 74ch; display: grid; gap: 10px; color: var(--ink-2); margin-bottom: 20px } .lead2:last-child { margin-bottom: 0 } .lead2 a { color: var(--ink); font-weight: 600 }
+.fine { font-size: 14px; color: var(--ink-2); margin-top: 12px; max-width: 80ch }
+.svc { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
+.svc > div { box-shadow: 0 0 0 1px var(--line); padding: 14px 16px; display: grid; gap: 4px; align-content: start } .svc dt { font: 700 17px/1.2 var(--f-display); display: flex; justify-content: space-between; gap: 8px } .svc dt span { font: 500 14px/1.3 var(--f-body); color: var(--ink-2); white-space: nowrap }
+.svc dd { margin: 0; font-size: 14px; color: var(--ink-2) } .svc dd a { color: var(--ink) }
+.leg { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink-2); margin: 0 0 8px } .leg span { display: inline-flex; align-items: center; gap: 7px } .leg i { width: 18px; height: 4px; border-radius: 2px } .leg .dash { height: 0; border-top: 2px dashed var(--ink-2); border-radius: 0 }
+.chart-card h3 { font-size: 20px; margin-bottom: 6px } .chart-card .fig-n { margin-bottom: 10px }
+.grid2 > .fig { margin: 0; align-content: start }
+@media (max-width: 520px) { .chart-card { padding: 16px 12px 10px } .chart text { font-size: 18px } }
+.thb { border: 0; background: none; padding: 6px 0; margin: -6px 0; font: inherit; color: inherit } .thb::after { content: " ↕"; opacity: .5 }
+[aria-sort] .thb { color: var(--ink) } [aria-sort="ascending"] .thb::after { content: " ↑"; opacity: 1 } [aria-sort="descending"] .thb::after { content: " ↓"; opacity: 1 }
+.fr td { vertical-align: top } .fr-p, .fr-r { display: block; font-size: 14px; white-space: nowrap } .fr-p { color: var(--ink-2) } .fr-r.ok b { color: var(--down) } .fr-r.ko b { color: var(--up) }
+@media (max-width: 640px) {
+  .fr thead { display: none } .fr table, .fr tbody, .fr tr { display: block } .fr tr { padding: 12px 14px; border-top: 1px solid var(--line); display: grid; gap: 8px } .fr tbody tr:first-child { border-top: 0 }
+  .fr td { border: 0; padding: 0; display: grid; grid-template-columns: 92px minmax(0, 1fr); } .fr td > * { grid-column: 2 } .fr td:first-child > b { grid-column: 1 / -1; font: 700 18px/1.2 var(--f-display) }
+  .fr td:nth-child(n+2)::before { grid-row: 1; font-size: 14px; font-weight: 600 } .fr td:nth-child(2)::before { content: "Gasóleo" } .fr td:nth-child(3)::before { content: "Gasolina 95" } .fr td:nth-child(4)::before { content: "GPL" }
+}
+
+/* El estado «aberto» no puede quedar cortado en la lista del selector */
+.a:has(> .op) { white-space: normal }

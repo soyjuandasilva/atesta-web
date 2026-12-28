@@ -2,10 +2,15 @@
 //   data/stations.json  todos los postos con sus precios (una línea por posto)
 //   data/history.json   la media de cada día por combustible y distrito
 //   data/news.json      los titulares sobre los precios de la próxima semana
+//   data/prices.json    el precio de cada posto día a día (scripts/prices.mjs)
+//   data/details.json   horario y servicios de cada posto (scripts/details.mjs)
+//   data/forecasts.json lo que dijo la previsión de cada lunes, para compararlo con lo que pasó
 // Si la DGEG falla, no toca nada y termina con error (la web sigue con los datos de antes).
 
 import { readFile, writeFile } from 'node:fs/promises';
-import { FUELS, mean, todayLisbon } from './lib.mjs';
+import { FUELS, mean, mondayVerdict, todayLisbon } from './lib.mjs';
+import { addDay, readBook, writeBook } from './prices.mjs';
+import { updateDetails } from './details.mjs';
 
 const BASE = 'https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb';
 const UA = 'AbasteceHoje-Web/1.0';
@@ -127,4 +132,22 @@ try {
 } catch (e) {
   console.warn('Espanha não disponível:', e.message);
 }
+// Previsión del próximo lunes, tal como la enseña la web ahora; la última antes del lunes es la que queda.
+try {
+  const items = JSON.parse(await readFile('data/news.json', 'utf8'));
+  const t = new Date(day + 'T00:00:00Z'), monday = new Date(+t + ((((8 - t.getUTCDay()) % 7) || 7) * 86400000));
+  let fc = {};
+  try { fc = JSON.parse(await readFile('data/forecasts.json', 'utf8')); } catch {}
+  const e = { made: day };
+  for (const fam of ['gasoleo', 'gasolina', 'gpl']) {
+    const v = mondayVerdict(items, fam, +monday - 7 * 86400000);
+    e[fam] = { k: v.none ? 'none' : v.kind, ...(v.cents ? { c: v.cents } : {}), up: v.up, down: v.down };
+  }
+  fc[monday.toISOString().slice(0, 10)] = e;
+  await writeFile('data/forecasts.json', JSON.stringify(fc, null, 1) + '\n');
+} catch (e) {
+  console.warn('Previsão não guardada:', e.message);
+}
+await writeBook(addDay(await readBook(), list, day));
+try { await updateDetails(list.map((s) => s.id)); } catch (e) { console.warn('Detalhes não disponíveis:', e.message); }
 console.log(`Postos: ${list.length} · dia ${day}`);

@@ -29,6 +29,138 @@
     else if (a.classList.contains('row') && a.closest('[data-picker]')) track('abrir_posto_lista', { origem: location.pathname });
   }, true);
 
+  // ¿Está abierto ahora? Hora de Lisboa; h = [días útiles, sábado, domingo, festivos], cada uno
+  // [abre, cierra] en minutos (cierra > 1440 = de madrugada), 0 = cerrado, null = no se sabe.
+  function lisbon() {
+    var o = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (p) { o[p.type] = +p.value; });
+    return { day: Date.UTC(o.year, o.month - 1, o.day) / 864e5, min: o.hour * 60 + o.minute };
+  }
+  function holiday(day) {
+    var d = new Date(day * 864e5), y = d.getUTCFullYear(), md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+    if ([101, 425, 501, 610, 815, 1005, 1101, 1201, 1208, 1225].indexOf(md) >= 0) return true;
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, e = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+    var l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - e - c % 4) % 7, m = Math.floor((a + 11 * e + 22 * l) / 451), n = e + l - 7 * m + 114;
+    var easter = Date.UTC(y, Math.floor(n / 31) - 1, n % 31 + 1) / 864e5;
+    return day === easter || day === easter - 2 || day === easter + 60;
+  }
+  function hoursOf(h, day) {
+    if (holiday(day) && h[3] !== null && h[3] !== undefined) return h[3];
+    var w = new Date(day * 864e5).getUTCDay();
+    return w === 0 ? h[2] : w === 6 ? h[1] : h[0];
+  }
+  function hm(m) { m %= 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+  /** { on: abierto, t: texto } o null si no se sabe. */
+  function openNow(h) {
+    if (!h) return null;
+    if (h === 1) return { on: true, t: 'Aberto 24 horas' };
+    var now = lisbon(), t = hoursOf(h, now.day), y = hoursOf(h, now.day - 1);
+    if (y && y[1] > 1440 && now.min < y[1] - 1440) return { on: true, t: 'Aberto até às ' + hm(y[1]) };
+    if (t === null || t === undefined) return null;
+    if (t === 0) return { on: false, t: 'Fechado hoje' };
+    if (t[0] === 0 && t[1] === 1440) return { on: true, t: 'Aberto agora' };
+    if (now.min < t[0]) return { on: false, t: 'Fechado · abre às ' + hm(t[0]) };
+    return now.min < t[1] ? { on: true, t: 'Aberto até às ' + hm(t[1]) } : { on: false, t: 'Fechado agora' };
+  }
+  function paint(el, st) { if (!el || !st) return; el.textContent = st.t; el.className = 'op ' + (st.on ? 'on' : 'off'); }
+  document.querySelectorAll('[data-hours]').forEach(function (d) { paint(d.querySelector('[data-open]'), openNow(JSON.parse(d.getAttribute('data-hours')))); });
+
+  // Lista de postos del concelho: ordenar por combustible y filtrar por horario y servicios.
+  document.querySelectorAll('[data-stations]').forEach(function (box) {
+    var ul = box.querySelector('.sts'), status = box.querySelector('.status'), on = {}, by = null;
+    var items = [].map.call(ul.children, function (li) {
+      var h = li.getAttribute('data-h'), st = openNow(h ? JSON.parse(h) : null);
+      paint(li.querySelector('[data-open]'), st);
+      return { li: li, p: JSON.parse(li.getAttribute('data-p')), s: li.getAttribute('data-s').split(' '), open: !!(st && st.on) };
+    });
+    function apply() {
+      var n = 0;
+      if (by) items.slice().sort(function (a, b) { return (a.p[by] || 9) - (b.p[by] || 9); }).forEach(function (x) { ul.appendChild(x.li); });
+      items.forEach(function (x) {
+        var ok = (!by || x.p[by]) && Object.keys(on).every(function (k) { return !on[k] || (k === 'aberto' ? x.open : x.s.indexOf(k) >= 0); });
+        x.li.hidden = !ok; if (ok) n++;
+        x.li.querySelectorAll('[data-f]').forEach(function (f) { f.classList.toggle('cur', f.getAttribute('data-f') === by); });
+      });
+      if (status) status.textContent = n === items.length ? '' : n ? n + ' de ' + items.length + ' postos' : 'Nenhum posto com estes filtros. Tira um para veres mais.';
+      ul.hidden = !n;
+    }
+    box.querySelectorAll('[data-js]').forEach(function (b) { b.hidden = false; });
+    var byBtns = box.querySelectorAll('[data-by] button');
+    byBtns.forEach(function (b) { b.addEventListener('click', function () {
+      by = b.getAttribute('data-f'); byBtns.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      track('escolher_combustivel', { combustivel: FUEL_NAMES[by] }); apply(); }); });
+    box.querySelectorAll('[data-filters] button').forEach(function (b) { b.addEventListener('click', function () {
+      var k = b.getAttribute('data-k'); on[k] = !on[k]; b.setAttribute('aria-pressed', on[k] ? 'true' : 'false');
+      if (on[k]) track('filtrar_postos', { filtro: k }); apply(); }); });
+  });
+
+  // Tablas que se ordenan tocando la cabecera.
+  document.querySelectorAll('table[data-sortable]').forEach(function (t) {
+    var ths = t.querySelectorAll('thead th'), body = t.tBodies[0];
+    function val(tr, i) {
+      var x = tr.cells[i], a = i === 0 ? (x.querySelector('a') || x).textContent : x.textContent;
+      if (i === 0) return a;
+      var v = parseFloat(a.replace(/\s|\./g, '').replace('−', '-').replace(',', '.')); return isNaN(v) ? null : v;
+    }
+    ths.forEach(function (th, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'thb';
+      while (th.firstChild) b.appendChild(th.firstChild);
+      th.appendChild(b);
+      b.addEventListener('click', function () {
+        var asc = th.getAttribute('aria-sort') !== 'ascending';
+        ths.forEach(function (o) { o.removeAttribute('aria-sort'); }); th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+        [].slice.call(body.rows).map(function (r) { return [val(r, i), r]; }).sort(function (p, q) {
+          if (p[0] === null || q[0] === null) return (p[0] === null) - (q[0] === null);
+          return (i === 0 ? p[0].localeCompare(q[0], 'pt') : p[0] - q[0]) * (asc ? 1 : -1);
+        }).forEach(function (r) { body.appendChild(r[1]); });
+      });
+    });
+  });
+
+  // Buscador: concelhos, distritos y marcas primero; después, postos.
+  document.querySelectorAll('[data-find]').forEach(function (form) {
+    var input = form.querySelector('input'), ul = form.querySelector('ul'), say = form.querySelector('.find-s'), cur = -1, places = null, ready = null;
+    function plain(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function load() {
+      if (!ready) ready = Promise.all([fetch('/dados/locais.json').then(function (r) { if (!r.ok) throw new Error(); return r.json(); }), loadData()]).then(function (d) {
+        places = d[0].map(function (x, i) { return { t: x[0], s: x[1], u: x[2], k: plain(x[0]), r: 0 }; })
+          .concat(d[1].map(function (s) { return { t: s.n, s: 'Posto · ' + s.l + (s.l.indexOf(s.m) < 0 ? ' · ' + s.m : ''), u: s.u, k: plain(s.n + ' ' + s.l + ' ' + s.m), r: 1 }; }));
+      }).catch(function () { ready = null; say.textContent = 'Não foi possível carregar a lista. Tenta de novo.'; });
+      return ready;
+    }
+    function close() { ul.hidden = true; cur = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
+    function show() {
+      var q = plain(input.value);
+      if (q.length < 2 || !places) { close(); say.textContent = ''; return; }
+      var ws = q.split(' ');
+      var hits = places.filter(function (x) { return ws.every(function (w) { return (' ' + x.k).indexOf(' ' + w) >= 0; }); })
+        .map(function (x) { return [x.r * 4 + (x.k === q ? 0 : x.k.indexOf(q) === 0 ? 1 : 2), x]; }).sort(function (a, b) { return a[0] - b[0]; }).slice(0, 7);
+      cur = -1; input.removeAttribute('aria-activedescendant');
+      ul.innerHTML = hits.map(function (h, i) { return '<li role="option" id="' + ul.id + i + '" aria-selected="false"><a tabindex="-1" href="' + h[1].u + '"><b>' + esc(h[1].t) + '</b><span>' + esc(h[1].s) + '</span></a></li>'; }).join('');
+      ul.hidden = !hits.length; input.setAttribute('aria-expanded', hits.length ? 'true' : 'false');
+      say.textContent = hits.length ? '' : 'Sem resultados para «' + input.value.trim() + '».';
+    }
+    function move(d) {
+      var li = ul.children; if (ul.hidden || !li.length) return;
+      cur = (cur + d + li.length) % li.length;
+      [].forEach.call(li, function (x, i) { x.setAttribute('aria-selected', i === cur ? 'true' : 'false'); });
+      input.setAttribute('aria-activedescendant', li[cur].id);
+    }
+    form.hidden = false;
+    input.addEventListener('focus', load);
+    input.addEventListener('input', function () { load().then(show); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); } else if (e.key === 'Escape') close();
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      load().then(function () { if (ul.hidden) show(); var li = ul.children[cur < 0 ? 0 : cur]; if (!ul.hidden && li) { track('pesquisa', { origem: location.pathname }); location.href = li.querySelector('a').href; } });
+    });
+    ul.addEventListener('click', function () { track('pesquisa', { origem: location.pathname }); });
+    document.addEventListener('click', function (e) { if (!form.contains(e.target)) close(); });
+  });
+
   // Selector de postos: combustible, distrito y «perto de ti» (aproximado por la conexión o exacto con el GPS).
   document.querySelectorAll('[data-picker]').forEach(function (box) {
     var sel = box.querySelector('select');
@@ -41,7 +173,8 @@
     var more = box.querySelector('[data-more]');
     var tpl = box.querySelector('template').innerHTML;
     var staticFuel = box.getAttribute('data-fuel');
-    var state = { fuel: staticFuel, district: '', origin: null, sort: 'price' };
+    var state = { fuel: staticFuel, district: '', origin: null, sort: 'price', now: false };
+    var nowBtn = box.querySelector('[data-now]');
 
     function row(s, i, dist) {
       var tile = s.g
@@ -49,7 +182,7 @@
         : '<span class="tile" aria-hidden="true">' + esc(s.t) + '</span>';
       return tpl.replace('{url}', s.u).replace('{tile}', tile)
         .replace('{name}', esc(s.n) + (i ? '' : '<span class="best">' + (state.origin && state.sort === 'dist' ? 'Mais perto' : 'Mais barato') + '</span>'))
-        .replace('{addr}', esc(s.l)).replace('{km}', dist != null ? fmtKm(dist) : esc(s.m))
+        .replace('{addr}', (function (o) { return esc(s.l) + (o ? ' · <span class="op ' + (o.on ? 'on' : 'off') + '">' + o.t + '</span>' : ''); })(openNow(s.h))).replace('{km}', dist != null ? fmtKm(dist) : esc(s.m))
         .replace('{seg}', window.ahSeg(s.p[state.fuel], state.fuel));
     }
     function showStatic() {
@@ -70,9 +203,10 @@
     function render() {
       setMore();
       if (sortBox) sortBox.hidden = !state.origin;
-      if (!state.origin && state.fuel === staticFuel && showStatic()) { dyn.hidden = true; return; }
+      if (!state.origin && !state.now && state.fuel === staticFuel && showStatic()) { dyn.hidden = true; return; }
       loadData().then(function (data) {
         var f = state.fuel, list;
+        if (state.now) data = data.filter(function (s) { var o = openNow(s.h); return o && o.on; });
         staticLists.forEach(function (l) { l.hidden = true; });
         if (state.origin) {
           var o = state.origin, radius = 10;
@@ -81,7 +215,7 @@
           if (near.length < 3) { radius = 25; near = withKm.filter(function (r) { return r.k <= radius; }); }
           near.sort(state.sort === 'dist' ? function (a, b) { return a.k - b.k; } : function (a, b) { return a.s.p[f] - b.s.p[f] || a.k - b.k; });
           list = near.slice(0, 8);
-          if (!list.length) { dyn.hidden = true; setStatus('Não há postos com este combustível a menos de 25 km de ' + esc(o.label) + '.'); return; }
+          if (!list.length) { dyn.hidden = true; setStatus('Não há postos ' + (state.now ? 'abertos agora ' : '') + 'com este combustível a menos de 25 km de ' + esc(o.label) + '.'); return; }
           dyn.innerHTML = list.map(function (r, i) { return row(r.s, i, r.k); }).join('');
           setStatus((o.approx ? 'Postos a menos de ' + radius + ' km de <b>' + esc(o.label) + '</b>, a tua zona aproximada. <button type="button" class="linkish" data-exact>Usar a localização exata</button>'
             : 'Postos a menos de ' + radius + ' km de ti.'));
@@ -89,7 +223,7 @@
           list = data.filter(function (s) { return s.p[f] && (!state.district || s.d === state.district); })
             .sort(function (a, b) { return a.p[f] - b.p[f]; }).slice(0, 8);
           dyn.innerHTML = list.map(function (s, i) { return row(s, i, null); }).join('');
-          setStatus(list.length ? '' : 'Não há postos com este combustível neste distrito.');
+          setStatus(list.length ? '' : 'Não há postos ' + (state.now ? 'abertos agora ' : '') + 'com este combustível neste distrito.');
         }
         dyn.hidden = !list.length;
       }).catch(function () { setStatus('Não foi possível carregar os postos. Tenta de novo.'); });
@@ -121,6 +255,8 @@
         render();
       });
     });
+    if (nowBtn) { nowBtn.hidden = false; nowBtn.addEventListener('click', function () {
+      state.now = !state.now; nowBtn.setAttribute('aria-pressed', state.now ? 'true' : 'false'); if (state.now) track('filtrar_postos', { filtro: 'aberto' }); setStatus(''); render(); }); }
     if (sel) sel.addEventListener('change', function () { state.district = sel.value; state.origin = null; track('escolher_distrito', { distrito: sel.value || 'portugal' }); render(); });
     var nearBtn = box.querySelector('[data-near]');
     if (nearBtn) nearBtn.addEventListener('click', function () { track('perto_de_mim', { origem: location.pathname }); exact(); });

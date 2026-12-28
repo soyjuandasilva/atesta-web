@@ -1,0 +1,140 @@
+{
+ "2026-11-16": {
+  "made": "2026-11-15",
+  "re": 1,
+  "gasoleo": {
+   "k": "down",
+   "c": 9.4,
+   "up": 0,
+   "down": 14
+  },
+  "gasolina": {
+   "k": "down",
+   "up": 0,
+   "down": 11
+  },
+  "gpl": {
+   "k": "down",
+   "up": 0,
+   "down": 10
+  }
+ },
+ "2026-11-23": {
+  "made": "2026-11-22",
+  "re": 1,
+  "gasoleo": {
+   "k": "down",
+   "c": 4.5,
+   "up": 0,
+   "down": 10
+  },
+  "gasolina": {
+   "k": "down",
+   "c": 4.5,
+   "up": 0,
+   "down": 12
+  },
+  "gpl": {
+   "k": "down",
+   "c": 4.5,
+   "up": 0,
+   "down": 8
+  }
+ },
+ "2026-11-30": {
+  "made": "2026-11-29",
+  "re": 1,
+  "gasoleo": {
+   "k": "down",
+   "up": 0,
+   "down": 9
+  },
+  "gasolina": {
+   "k": "down",
+   "up": 0,
+   "down": 7
+  },
+  "gpl": {
+   "k": "down",
+   "up": 0,
+   "down": 5
+  }
+ },
+ "2026-12-07": {
+  "made": "2026-12-06",
+  "re": 1,
+  "gasoleo": {
+   "k": "up",
+   "up": 6,
+   "down": 2
+  },
+  "gasolina": {
+   "k": "up",
+   "up": 7,
+   "down": 4
+  },
+  "gpl": {
+   "k": "up",
+   "up": 5,
+   "down": 1
+  }
+ },
+ "2026-12-14": {
+  "made": "2026-12-13",
+  "re": 1,
+  "gasoleo": {
+   "k": "down",
+   "up": 0,
+   "down": 12
+  },
+  "gasolina": {
+   "k": "down",
+   "up": 0,
+   "down": 8
+  },
+  "gpl": {
+   "k": "down",
+   "up": 0,
+   "down": 6
+  }
+ },
+ "2026-12-21": {
+  "made": "2026-12-20",
+  "re": 1,
+  "gasoleo": {
+   "k": "down",
+   "c": 9,
+   "up": 0,
+   "down": 7
+  },
+  "gasolina": {
+   "k": "down",
+   "up": 0,
+   "down": 9
+  },
+  "gpl": {
+   "k": "down",
+   "up": 0,
+   "down": 5
+  }
+ },
+ "2026-12-28": {
+  "made": "2026-12-27",
+  "re": 1,
+  "gasoleo": {
+   "k": "up",
+   "up": 8,
+   "down": 1
+  },
+  "gasolina": {
+   "k": "up",
+   "up": 6,
+   "down": 0
+  },
+  "gpl": {
+   "k": "up",
+   "up": 6,
+   "down": 0
+  }
+ }
+}

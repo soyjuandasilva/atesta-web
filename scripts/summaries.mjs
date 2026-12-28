@@ -94,22 +94,12 @@ export function makeSummaries(ctx) {
         const near = stations.filter((s) => s.p[1120]).map((s) => ({ s, k: km(m.center, s) })).sort((a, b) => a.k - b.k)[0];
         p4 = near ? `Nenhum posto ${de(m.name)} ${esc(m.name)} vende GPL Auto. O mais próximo é o ${link(near.s)}, ${em(near.s.l || near.s.m)} ${esc(near.s.l || near.s.m)}, a cerca de ${kmTxt(near.k)}, com o GPL a ${n3(near.s.p[1120])} €.` : '';
       }
-      const myAvg = avg(m.list, 2101);
-      let p5 = '';
-      if (myAvg != null) {
-        const neigh = allCouncils.filter((c) => c !== m).map((c) => ({ c, k: km(m.center, c.center), a: avg(c.list, 2101) }))
-          .filter((x) => x.a != null).sort((a, b) => a.k - b.k).slice(0, 4);
-        const cheaper = neigh.filter((x) => x.a < myAvg - 0.02);
-        p5 = cheaper.length
-          ? `Nos concelhos vizinhos, o gasóleo simples está em média mais barato em ${list(cheaper.map((x) => `<a href="${x.c.url}">${esc(x.c.name)}</a> (${cnt((myAvg - x.a) * 100)} menos)`))}.`
-          : neigh.length ? `Nenhum dos concelhos vizinhos (${list(neigh.map((x) => `<a href="${x.c.url}">${esc(x.c.name)}</a>`))}) tem o gasóleo simples mais de 2 cêntimos mais barato do que ${{ no: 'o ', na: 'a ' }[em(m.name)] || ''}${esc(m.name)}.` : '';
-      }
       const p6 = trendSentence(2101, d.name, `No distrito ${de(d.name)} ${esc(d.name)}`).trim();
-      return section(`Os preços ${em(m.name)} ${esc(m.name)} hoje`, [p1, fuelPara(2101), fuelPara(3201), p4, p5, p6]);
+      return section(`Os preços ${em(m.name)} ${esc(m.name)} hoje`, [p1, fuelPara(2101), fuelPara(3201), p4, p6]);
     },
 
     /** Distrito: posición entre los 18 y sus concelhos más baratos y más caros. */
-    district(d) {
+    district(d, extra = []) {
       const p1 = `O distrito ${de(d.name)} ${esc(d.name)} tem ${int(d.list.length)} postos em ${d.councils.length} concelhos.${brandsSentence(d.list)}`;
       const rankPara = (fid) => {
         const all = districts.map((x) => [x, avg(x.list, fid)]).filter((x) => x[1] != null).sort((a, b) => a[1] - b[1]);
@@ -123,7 +113,7 @@ export function makeSummaries(ctx) {
       const best = priced(d.list, 2101)[0];
       const p4 = best ? `O posto com o gasóleo simples mais barato do distrito é o ${link(best)}, ${em(best.l || best.m)} ${esc(best.l || best.m)}, a ${n3(best.p[2101])} €.` : '';
       const p5 = trendSentence(2101, d.name, `No distrito ${de(d.name)} ${esc(d.name)}`).trim();
-      return section(`Os preços no distrito ${de(d.name)} ${esc(d.name)} hoje`, [p1, rankPara(2101), rankPara(3201), p4, p5]);
+      return section(`Os preços no distrito ${de(d.name)} ${esc(d.name)} hoje`, [p1, rankPara(2101), rankPara(3201), p4, p5, ...extra]);
     },
 
     /** Marca: cuántos postos, posición frente a las otras marcas y dónde es más barata. */

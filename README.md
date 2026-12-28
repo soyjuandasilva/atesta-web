@@ -11,6 +11,10 @@ las sirve. Sin dependencias.
    - `stations.json`: todos los postos con sus precios (una línea por posto).
    - `history.json`: la media de cada día por combustible y distrito.
    - `news.json`: titulares sobre los precios de la próxima semana.
+   - `prices.json`: el precio de cada posto día a día, solo los cambios (`scripts/prices.mjs`).
+   - `details.json`: horario y servicios de cada posto; cada pasada renueva 1/24 (`scripts/details.mjs`).
+   - `forecasts.json`: la previsión de cada lunes, para compararla con lo que pasó.
+   Con esos tres, `scripts/insights.mjs` escribe las secciones propias de concelhos, distritos, marcas y postos.
 2. `node scripts/build.mjs` genera la web en `dist/`.
 3. `node scripts/serve.mjs` la sirve en http://localhost:4321/ para verla.
 
