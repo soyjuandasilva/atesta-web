@@ -221,5 +221,40 @@ export function makeInsights(ctx) {
       `<div class="tbl fr"><table><thead><tr><th>Segunda-feira</th>${FM.map((x) => `<th>${x[2]}</th>`).join('')}</tr></thead><tbody>${record.slice(0, 10).map((r) => `<tr><td><b>${shortDate(ymd(r.mon))}</b></td>${r.f.map(cell).join('')}</tr>`).join('')}</tbody></table></div><p class="fine">Comparamos a média nacional de domingo com a de quarta-feira, quando quase todos os postos já mudaram o preço. Menos de 0,3 cêntimos conta como «quase igual».${record.some((r) => r.re) ? ' As semanas até 28 de dezembro de 2026 foram recalculadas com o método atual e as notícias que tínhamos guardadas no domingo anterior.' : ''}</p>`);
   }
 
-  return { hoursText, hoursRows, services, series, leaders, councilHistory, neighbours, districtRanking, districtText, brand, posto, forecastRecord, scoreText, record, SERVICES };
+  // ---------- Informe del mes: distritos, concelhos y marcas con la media de todos los días del mes ----------
+  /** Datos del informe de un mes, o null si el histórico por posto no lo cubre. */
+  function monthData(y, m) {
+    const ds = days.filter((d) => +d.slice(0, 4) === y && +d.slice(5, 7) - 1 === m), nums = ds.map(dayNum).filter((d) => d >= FIRST);
+    if (nums.length < 7 || nums.length < ds.length) return null;
+    const month = new Map(); // posto → { fid: media de los días en que comunicó precio }
+    for (const s of stations) month.set(s, Object.fromEntries([2101, 3201].map((f) => { const v = nums.map((d) => at(s.id, f, d)).filter((x) => x != null); return [f, v.length ? mean(v) : null]; })));
+    const of = (xs, f) => { const v = xs.map((s) => month.get(s)[f]).filter((x) => x != null); return v.length ? mean(v) : null; };
+    const by = (f) => (a, b) => (a[f] ?? 9) - (b[f] ?? 9);
+    const first = ds[0], last = ds[ds.length - 1];
+    const cs = councils.filter((c) => [2101, 3201].every((f) => c.list.filter((s) => month.get(s)[f] != null).length >= 3)).map((c) => ({ c, 2101: of(c.list, 2101), 3201: of(c.list, 3201) })).filter((x) => x[2101] && x[3201]);
+    const dist = districts.map((d) => { const avgH = (f) => mean(ds.map((x) => history[x]?.[f]?.d?.[d.name]).filter((x) => x != null)); const inD = cs.filter((x) => d.councils.includes(x.c)).sort(by(2101));
+      return { d, 2101: avgH(2101), 3201: avgH(3201), ch: history[last][2101].d[d.name] - history[first][2101].d[d.name], lo: inD[0], hi: inD[inD.length - 1] }; }).sort(by(2101));
+    const br = brands.filter((b) => b.list.length >= 20 && brandUrl.get(b.name)).map((b) => ({ b, 2101: of(b.list, 2101), 3201: of(b.list, 3201) })).filter((x) => x[2101] && x[3201]).sort(by(2101));
+    return { first, last, cs: cs.sort(by(2101)), dist, br };
+  }
+  function monthReport(y, m, name, current) {
+    const R = monthData(y, m);
+    if (!R) return '';
+    const { cs, dist, br } = R, c0 = cs[0], c1 = cs[cs.length - 1], b0 = br[0], b1 = br[br.length - 1], d0 = dist[0], d1 = dist[dist.length - 1];
+    const cl = (c) => `<a href="${c.url}">${esc(c.name)}</a>`, bl = (b) => `<a href="${brandUrl.get(b.name)}">${esc(b.name)}</a>`;
+    const until = `${ymd(R.first).getUTCDate()} a ${dayMonth(ymd(R.last))}`;
+    const facts = [`O concelho com o gasóleo mais barato foi ${cl(c0.c)} (${n3(c0[2101])} €) e o mais caro ${cl(c1.c)} (${n3(c1[2101])} €): ${n2((c1[2101] - c0[2101]) * 50)} € de diferença em 50 litros.`,
+      `Por distrito, o gasóleo mais barato esteve ${em(d0.d.name)} ${esc(d0.d.name)} (${n3(d0[2101])} €) e o mais caro ${em(d1.d.name)} ${esc(d1.d.name)} (${n3(d1[2101])} €).`,
+      `Entre as marcas com pelo menos 20 postos, a mais barata no gasóleo foi ${bl(b0.b)} (${n3(b0[2101])} €) e a mais cara ${bl(b1.b)} (${n3(b1[2101])} €): ${n2((b1[2101] - b0[2101]) * 50)} € em 50 litros.`];
+    const cTable = (xs, t) => `<div><h3>${t}</h3><div class="tbl"><table><thead><tr><th>Concelho</th><th class="num">Gasóleo</th><th class="num">Gasolina 95</th></tr></thead><tbody>${xs.map((x) => `<tr><td>${cl(x.c)}<small>${esc(x.c.list[0].d)}</small></td><td class="num">${n3(x[2101])} €</td><td class="num">${n3(x[3201])} €</td></tr>`).join('')}</tbody></table></div></div>`;
+    const sign = (v) => `<span class="diff ${Math.abs(v) < 0.0005 ? 'eq' : v < 0 ? 'lo' : 'hi'}">${v > 0 ? '+' : v < 0 ? '−' : ''}${n1(Math.abs(v) * 100)}</span>`;
+    const url = 'https://abastecehoje.pt/historico/' + name.normalize('NFD').replace(/\p{M}/gu, '').replace(' de ', '-') + '/';
+    return block('mr-t', `Balanço de ${name}: onde foi mais barato abastecer`, `Preço médio de ${until}${current ? '. O mês ainda não terminou e os números são atualizados todos os dias' : ''}.`, `<ul class="lead2">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>`) +
+      block('mc-t', 'Os concelhos mais baratos e mais caros', 'Ordenados pelo gasóleo simples. Só concelhos com três ou mais postos que vendam os dois combustíveis.', `<div class="grid2">${cTable(cs.slice(0, 10), 'Mais baratos')}${cTable(cs.slice(-10).reverse(), 'Mais caros')}</div>`) +
+      block('md-t', 'Preço médio por distrito', 'Toca no nome de uma coluna para ordenar.', `<div class="tbl"><table data-sortable class="wide1"><thead><tr><th>Distrito</th><th class="num" aria-sort="ascending">Gasóleo</th><th class="num">Gasolina 95</th><th class="num">Gasóleo no mês (cênt.)</th></tr></thead><tbody>${dist.map((x) => `<tr><td><a href="${x.d.url}">${esc(x.d.name)}</a>${x.lo && x.lo !== x.hi ? `<small>Mais barato: ${esc(x.lo.c.name)}</small><small>Mais caro: ${esc(x.hi.c.name)}</small>` : ''}</td><td class="num">${n3(x[2101])} €</td><td class="num">${n3(x[3201])} €</td><td class="num">${sign(x.ch)}</td></tr>`).join('')}</tbody></table></div><p class="fine">A última coluna é a diferença entre o primeiro e o último dia com dados.</p>`) +
+      block('mm-t', 'Preço médio por marca', 'Marcas com pelo menos 20 postos no continente.', `<div class="tbl"><table data-sortable><thead><tr><th>Marca</th><th class="num" aria-sort="ascending">Gasóleo</th><th class="num">Gasolina 95</th></tr></thead><tbody>${br.map((x) => `<tr><td>${bl(x.b)}</td><td class="num">${n3(x[2101])} €</td><td class="num">${n3(x[3201])} €</td></tr>`).join('')}</tbody></table></div>`) +
+      block('mf-t', 'Usar estes dados', '', `<div class="lead2"><p>Jornalistas, autarquias e investigadores podem usar estas tabelas livremente, com a indicação «Fonte: Abastece Hoje, com dados da DGEG» e a ligação <a href="${url}">${url.replace('https://', '')}</a>.</p><p>Como calculamos: a média de cada posto em todos os dias em que comunicou preço à DGEG e, depois, a média dos postos de cada concelho ou marca. Contamos o preço de tabela do combustível simples, sem cartões nem descontos, e incluímos os postos das autoestradas. Só Portugal continental.</p></div>`);
+  }
+
+  return { monthData, monthReport, hoursText, hoursRows, services, series, leaders, councilHistory, neighbours, districtRanking, districtText, brand, posto, forecastRecord, scoreText, record, SERVICES };
 }

@@ -982,12 +982,14 @@ for (const L of LEGAL) {
       title: `Preço dos combustíveis em ${name}: gasóleo e gasolina dia a dia`,
       description: `${line(y, m).join('. ')}. Média por semana e calendário dos dias em que o preço desceu ou subiu em ${name}.`.slice(0, 300),
       h1Section: `<section class="hero"><div class="wrap">${c.html}<h1>Preço dos combustíveis em ${name}</h1><p class="sub">Como evoluiu a média nacional do gasóleo e da gasolina 95 em ${name}${isCur(y, m) ? ', até hoje' : ''}, com os preços que os postos comunicam à DGEG${first && ymd(first).getUTCDate() > 1 ? ` (dados desde ${ymd(first).getUTCDate()} de ${MONTHS[m]})` : ''}.</p></div></section>`,
-      body: `<section class="block"><div class="wrap">${MO.weeksChart(y, m)}${MO.calendars(y, m)}<div class="prose" style="margin-top:28px"><h2>Resumo de ${name}</h2><ul>${facts}</ul><p>Os preços mudam sobretudo à segunda-feira. Vê a <a href="/proxima-semana/">previsão para a próxima semana</a> e os <a href="/postos/">postos mais baratos</a> hoje.</p></div>${nav2}</div></section>`,
-      ld: [c.ld],
+      body: `${IN.monthReport(y, m, name, isCur(y, m))}<section class="block"><div class="wrap">${MO.weeksChart(y, m)}${MO.calendars(y, m)}<div class="prose" style="margin-top:28px"><h2>Resumo de ${name}</h2><ul>${facts}</ul><p>Os preços mudam sobretudo à segunda-feira. Vê a <a href="/proxima-semana/">previsão para a próxima semana</a> e os <a href="/postos/">postos mais baratos</a> hoje.</p></div>${nav2}</div></section>`,
+      ld: [c.ld, { '@context': 'https://schema.org', '@type': 'Dataset', name: `Preço dos combustíveis em Portugal continental, ${name}`, description: `Preço médio do gasóleo e da gasolina 95 em ${name}, por dia, distrito, concelho e marca, com os preços que os postos comunicam à DGEG.`, url: SITE + path, creator: { '@type': 'Organization', name: 'Abastece Hoje', url: SITE + '/' }, temporalCoverage: `${MO.daysOf(y, m)[0]}/${MO.daysOf(y, m).pop()}`, spatialCoverage: 'Portugal continental', isAccessibleForFree: true }],
     }));
     lastmod.set(path, isCur(y, m) ? today : `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(Date.UTC(y, m + 1, 0)).getUTCDate()).padStart(2, '0')}`);
   }
   const c = crumbs([['/', 'Abastece Hoje'], ['/historico/', 'Histórico de preços']]);
+  // REPORT_JSON=ruta guarda las cifras del informe por distrito (para la prensa regional).
+  if (process.env.REPORT_JSON) await writeFile(process.env.REPORT_JSON, JSON.stringify(Object.fromEntries(MO.months.map(({ y, m }) => [`${y}-${m + 1}`, IN.monthData(y, m)]).filter((x) => x[1]).map(([k, R]) => [k, { first: R.first, last: R.last, dist: R.dist.map((x, i) => ({ pos: i + 1, d: x.d.name, url: x.d.url, g: x[2101], p: x[3201], ch: x.ch, lo: x.lo && [x.lo.c.name, x.lo[2101], x.lo[3201]], hi: x.hi && [x.hi.c.name, x.hi[2101], x.hi[3201]], n: x.d.councils.filter((c) => c.list.length >= 3).length })) }])), null, 1));
   await out('/historico/', layout({
     path: '/historico/', nav: '/proxima-semana/',
     title: 'Histórico do preço dos combustíveis em Portugal, mês a mês',

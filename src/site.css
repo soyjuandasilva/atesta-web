@@ -448,3 +448,4 @@ nav.main a.hot[aria-current="page"] { background: var(--brand); color: var(--on-
 
 /* El estado «aberto» no puede quedar cortado en la lista del selector */
 .a:has(> .op) { white-space: normal }
+.wide1 td:first-child { min-width: 190px }
