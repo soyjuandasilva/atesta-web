@@ -976,6 +976,8 @@ await writeFile(OUT + '/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<
 if (ADS) await writeFile(OUT + '/ads.txt', `google.com, ${ADS.replace('ca-', '')}, DIRECT, f08c47fec0942fa0
 `);
 await writeFile(OUT + '/robots.txt', INDEX ? `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` : 'User-agent: *\nDisallow: /\n');
+// Cloudflare Pages guarda en caché hasta una semana las páginas borradas; la redirección pasa por delante.
+if (!APP_LIVE) await writeFile(OUT + '/_redirects', '/app / 302\n/app/ / 302\n');
 await writeFile(OUT + '/_headers', `/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/dados/*\n  Cache-Control: public, max-age=900\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n${INDEX ? '' : '  X-Robots-Tag: noindex\n'}`);
 
 console.log(`${pages.length} páginas em ${OUT}/ · ${INDEX ? 'indexáveis' : 'noindex'} · ${ADS ? 'AdSense ' + ADS : 'sem anúncios'}${CFA ? ' · Cloudflare Web Analytics' : ''} · ${SITE}`);
