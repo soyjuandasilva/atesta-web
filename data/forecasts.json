@@ -140,18 +140,18 @@
  "2027-01-04": {
   "made": "2026-12-29",
   "gasoleo": {
-   "k": "up",
-   "up": 1,
+   "k": "none",
+   "up": 0,
    "down": 0
   },
   "gasolina": {
-   "k": "up",
-   "up": 1,
+   "k": "none",
+   "up": 0,
    "down": 0
   },
   "gpl": {
-   "k": "up",
-   "up": 1,
+   "k": "none",
+   "up": 0,
    "down": 0
   }
  }
