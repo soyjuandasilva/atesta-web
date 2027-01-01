@@ -145,9 +145,9 @@
    "down": 0
   },
   "gasolina": {
-   "k": "unclear",
+   "k": "down",
    "up": 1,
-   "down": 1
+   "down": 2
   },
   "gpl": {
    "k": "up",
