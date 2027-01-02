@@ -141,17 +141,17 @@
   "made": "2027-01-02",
   "gasoleo": {
    "k": "up",
-   "up": 2,
+   "up": 1,
    "down": 0
   },
   "gasolina": {
-   "k": "up",
-   "up": 2,
+   "k": "unclear",
+   "up": 1,
    "down": 1
   },
   "gpl": {
    "k": "up",
-   "up": 2,
+   "up": 1,
    "down": 0
   }
  }
